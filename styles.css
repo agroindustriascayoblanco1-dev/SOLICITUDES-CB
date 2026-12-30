@@ -29,3 +29,42 @@
 .hr-review-launch .primary-btn{width:auto;min-width:220px;margin:0;padding:0 18px;white-space:nowrap}
 @media(max-width:850px){.sidebar #hr-inbox-sidebar{display:flex!important;align-items:center;white-space:nowrap;padding:10px 12px;font-size:11px;background:#ffffff20;flex:0 0 auto}.sidebar{overflow-x:auto}.sidebar-bottom{margin-left:auto;flex:0 0 auto}}
 @media(max-width:650px){.hr-review-launch{align-items:stretch;flex-direction:column;padding:17px}.hr-review-launch .primary-btn{width:100%;min-width:0}}
+
+
+/* Professional refinement */
+:root{--green:#163b32;--green2:#2b6551;--lime:#c9dda0;--ink:#20312a;--muted:#718078;--line:#e3eae4;--surface:#fff}
+body{background:#f2f5f2}
+.workspace{background:#f2f5f2}
+.sidebar{box-shadow:5px 0 24px #10291b12;z-index:2}
+.nav-item{transition:background .18s ease,transform .18s ease}
+.nav-item:hover{background:#ffffff25;transform:translateX(2px)}
+.main-content{padding-top:34px;padding-bottom:48px}
+.topbar{padding-bottom:25px}
+.topbar h1{letter-spacing:-.7px}
+.user-chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 13px 6px 7px;box-shadow:0 3px 12px #183b2b08}
+.welcome-row{margin:32px 0 24px}
+.welcome-row h2{letter-spacing:-.5px}
+.stat-card,.table-card,.form-card{box-shadow:0 8px 26px #183b2b08;border-color:#e5ebe6}
+.stat-card{transition:transform .18s ease,box-shadow .18s ease}
+.stat-card:hover{transform:translateY(-2px);box-shadow:0 12px 30px #183b2b12}
+.table-heading{gap:16px}
+.table-heading h3{font-size:16px}
+th{font-size:10px;background:#f6f9f6;color:#6f8075}
+td{font-size:12px}
+.secondary-btn,.primary-btn{transition:background .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease}
+.secondary-btn:hover{background:#f3f7f3;border-color:#b8c9bc;transform:translateY(-1px)}
+.primary-btn:hover{box-shadow:0 6px 16px #173d3526;transform:translateY(-1px)}
+.form-card{padding:30px}
+.form-card-heading h2{letter-spacing:-.5px}
+.form-section-title{margin-top:16px}
+.form-section-title>span{background:#e7f0e5;color:#245b43}
+.field>label{font-size:12px}
+.field small{display:block;margin-top:6px;color:#849189;font-size:10px;line-height:1.5}
+.field input:not([type=checkbox]),.field select,.field textarea{min-height:43px;border-color:#d7e1d9;background:#fff}
+.signature-box{background:#fff}
+.contact-card{background:#f4f8f4;border:1px solid #dce8dd;color:#344b3d}
+.contact-card p{margin:7px 0 10px;font-size:14px;font-weight:700}
+.whatsapp-link{display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:8px;background:#e1f2e6;color:#17683a;text-decoration:none;font-size:11px;font-weight:800}
+.whatsapp-link:hover{background:#cde9d5}
+.hr-review-launch{box-shadow:0 8px 24px #183b2b0b}
+@media(max-width:700px){.form-card{padding:20px}.main-content{padding-top:22px}.table-heading{align-items:flex-start;flex-direction:column}.heading-actions{width:100%;justify-content:flex-start}.user-chip{max-width:58vw}.user-chip b{max-width:150px}}
