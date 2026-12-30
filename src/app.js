@@ -172,10 +172,10 @@ function openUserForm() {
   document.querySelector('#bulk-file').addEventListener('change', async event => {
     parsedUsers = []; document.querySelector('#upload-bulk').disabled = true;
     const file = event.target.files?.[0]; if (!file) return;
-    const raw = (await file.text()).replace(/^\\uFEFF/, '');
-    const rows = raw.split(/\\r?\\n/).filter(x => x.trim()).map(line => line.split(/[;,\\t]/).map(cell => cell.trim().replace(/^"|"$/g, '')));
+    const raw = (await file.text()).replace(/^\uFEFF/, '');
+    const rows = raw.split(/\r?\n/).filter(x => x.trim()).map(line => line.split(/[;,\t]/).map(cell => cell.trim().replace(/^"|"$/g, '')));
     if (rows.length < 2) { document.querySelector('#bulk-preview').textContent = 'El archivo no contiene usuarios.'; return; }
-    const headers = rows.shift().map(v => v.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''));
+    const headers = rows.shift().map(v => v.replace(/^\uFEFF/, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim());
     const col = aliases => headers.findIndex(h => aliases.includes(h));
     const ci=col(['codigo','codigo de empleado','employee_code']), ni=col(['nombre','nombre completo','full_name']), ri=col(['rol','categoria','role']);
     if ([ci,ni,ri].some(x => x < 0)) { document.querySelector('#bulk-preview').textContent = 'Encabezados no reconocidos. Usa codigo,nombre,rol.'; return; }
