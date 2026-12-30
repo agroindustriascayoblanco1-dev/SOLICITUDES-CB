@@ -486,7 +486,7 @@ function openUserForm() {
   });
 }
 
-async async function openRequestForm() {
+async function openRequestForm() {
   const [employeeResult, adminResult] = await Promise.all([
     supabase.from('employee_directory').select('employee_code, display_name, department, job_title').eq('is_active', true).order('display_name').limit(2000),
     supabase.from('permit_profiles').select('user_id, full_name').eq('role', 'administrador').eq('is_active', true).order('full_name')
