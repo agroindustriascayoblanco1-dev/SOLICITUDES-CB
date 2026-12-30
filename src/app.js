@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4';
+import * as XLSX from 'https://esm.sh/xlsx@0.18.5';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
@@ -112,7 +113,7 @@ function renderShell(extra = '') {
           <article class="stat-card"><span class="stat-label">En revisión</span><strong>${counts.pending}</strong><small>Pendientes de decisión</small></article>
           <article class="stat-card"><span class="stat-label">Aprobadas</span><strong>${counts.approved}</strong><small>Proceso completado</small></article>
         </section>
-        <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}${p.role === 'rrhh' ? '<button id="manage-users" class="primary-btn compact" type="button">＋ Carga masiva</button><button id="admin-users" class="secondary-btn" type="button">Administrar PIN</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
+        <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}${p.role === 'rrhh' ? '<button id="employee-directory" class="primary-btn compact" type="button">Directorio de colaboradores</button><button id="manage-users" class="secondary-btn" type="button">Carga masiva</button><button id="admin-users" class="secondary-btn" type="button">Administrar PIN</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
           <div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th></tr></thead><tbody>${currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td></tr>`).join('') : '<tr><td colspan="5" class="empty-state">Todavía no hay solicitudes visibles.</td></tr>'}</tbody></table></div>
         </section>
         <footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
@@ -122,6 +123,7 @@ function renderShell(extra = '') {
   document.querySelector('#refresh').addEventListener('click', loadRequests);
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
   document.querySelector('#manage-users')?.addEventListener('click', openUserForm);
+  document.querySelector('#employee-directory')?.addEventListener('click', openEmployeeDirectory);
   document.querySelector('#admin-users')?.addEventListener('click', openUserAdmin);
 }
 
@@ -200,6 +202,88 @@ async function openUserAdmin() {
   };
   document.querySelector('#user-search').addEventListener('input', e => draw(e.target.value));
   draw('');
+}
+
+async function openEmployeeDirectory() {
+  if (currentProfile?.role !== 'rrhh') return;
+  renderShell(`
+    <section class="form-card">
+      <div class="form-card-heading"><div><span class="eyebrow">MAESTRO DE PERSONAL</span><h2>Directorio de colaboradores</h2><p class="muted">Importa el Excel de empleados activos para agregar o actualizar el directorio de Solicitudes CB.</p></div><button id="back-directory" class="secondary-btn" type="button">← Volver</button></div>
+      <div class="notice warning">Se utilizarán únicamente Código, Nombre, Departamento y Puesto. No se importarán identidad, cuentas bancarias, salarios, teléfonos ni otros datos personales. Los colaboradores que no aparezcan en el archivo no serán desactivados automáticamente.</div>
+      <div class="field" style="margin-top:18px"><label for="employee-master-file">Archivo maestro de empleados (.xlsx o .xls)</label><input id="employee-master-file" type="file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" /></div>
+      <div id="employee-import-summary" class="notice" style="display:none"></div>
+      <div id="employee-import-preview"></div>
+      <div class="form-actions"><button id="cancel-directory" class="secondary-btn" type="button">Cancelar</button><button id="import-employee-master" class="primary-btn" type="button" disabled>Actualizar directorio →</button></div>
+    </section>`);
+  document.querySelector('#back-directory').addEventListener('click', () => renderShell());
+  document.querySelector('#cancel-directory').addEventListener('click', () => renderShell());
+  const fileInput = document.querySelector('#employee-master-file');
+  const preview = document.querySelector('#employee-import-preview');
+  const summary = document.querySelector('#employee-import-summary');
+  const importButton = document.querySelector('#import-employee-master');
+  let parsed = [];
+  fileInput.addEventListener('change', async () => {
+    parsed = []; importButton.disabled = true; preview.innerHTML = ''; summary.style.display = 'none';
+    const file = fileInput.files?.[0]; if (!file) return;
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const sheetName = workbook.SheetNames.find(n => n.trim().toUpperCase() === 'RH_MAESTRO_EMPLEADOS') || workbook.SheetNames[0];
+      const sheet = workbook.Sheets[sheetName];
+      const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: false });
+      const norm = value => String(value ?? '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+      const headerIndex = matrix.findIndex(row => {
+        const cells = row.map(norm);
+        return cells.some(v => ['codigo','codigo de empleado','cod empleado'].includes(v)) && cells.some(v => ['nombre','nombre completo'].includes(v));
+      });
+      if (headerIndex < 0) throw new Error('No se encontró una fila de encabezados con CODIGO y NOMBRE.');
+      const headers = matrix[headerIndex].map(norm);
+      const indexOf = names => headers.findIndex(h => names.includes(h));
+      const ci=indexOf(['codigo','codigo de empleado','cod empleado']), ni=indexOf(['nombre','nombre completo']), di=indexOf(['departamento','depto']), ji=indexOf(['puesto','cargo']);
+      if (ci < 0 || ni < 0) throw new Error('El archivo debe incluir las columnas CODIGO y NOMBRE.');
+      const byCode = new Map(), invalid = [], duplicates = [];
+      matrix.slice(headerIndex + 1).forEach((row, i) => {
+        const code=String(row[ci] ?? '').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+        const name=String(row[ni] ?? '').trim();
+        if (!code && !name) return;
+        if (!/^[A-Z0-9]{6,16}$/.test(code) || name.length < 3) { invalid.push(headerIndex + i + 1); return; }
+        if (byCode.has(code)) { duplicates.push(code); return; }
+        byCode.set(code, { employee_code:code, display_name:name, department:di>=0 ? String(row[di] ?? '').trim() || null : null, job_title:ji>=0 ? String(row[ji] ?? '').trim() || null : null, is_active:true });
+      });
+      parsed=[...byCode.values()];
+      if (!parsed.length) throw new Error('No se encontraron registros válidos para importar.');
+      const sample=parsed.slice(0,8);
+      summary.style.display='block'; summary.className='notice warning';
+      summary.textContent=parsed.length+' colaboradores válidos · '+duplicates.length+' códigos repetidos omitidos · '+invalid.length+' filas inválidas omitidas. Hoja: '+sheetName+'.';
+      preview.innerHTML='<div class="table-card"><div class="table-heading"><div><h3>Vista previa</h3><p class="muted">Se muestran hasta 8 registros; se procesarán todos los válidos.</p></div></div><div class="table-wrap"><table><thead><tr><th>Código</th><th>Nombre</th><th>Departamento</th><th>Puesto</th></tr></thead><tbody>'+sample.map(e=>'<tr><td>'+esc(e.employee_code)+'</td><td><b>'+esc(e.display_name)+'</b></td><td>'+esc(e.department||'—')+'</td><td>'+esc(e.job_title||'—')+'</td></tr>').join('')+'</tbody></table></div></div>';
+      importButton.disabled=false;
+    } catch (error) {
+      summary.style.display='block'; summary.className='notice error'; summary.textContent=error.message || 'No se pudo leer el Excel.';
+    }
+  });
+  importButton.addEventListener('click', async () => {
+    if (!parsed.length || currentProfile?.role !== 'rrhh') return;
+    if (!confirm('Se agregarán los colaboradores nuevos y se actualizarán los existentes. No se eliminarán usuarios ni se cambiarán PIN o roles. ¿Continuar?')) return;
+    importButton.disabled=true; importButton.textContent='Actualizando…';
+    summary.style.display='block'; summary.className='notice'; summary.textContent='Guardando '+parsed.length+' registros. No cierres esta ventana.';
+    const codes=parsed.map(e=>e.employee_code);
+    const {data:existing,error:readError}=await supabase.from('employee_directory').select('employee_code').in('employee_code',codes);
+    if (readError) {
+      summary.className='notice error'; summary.textContent='No se pudo verificar el directorio existente. '+readError.message;
+      importButton.disabled=false; importButton.textContent='Reintentar →'; return;
+    }
+    const existingCodes=new Set((existing||[]).map(e=>e.employee_code));
+    const {error:saveError}=await supabase.from('employee_directory').upsert(parsed,{onConflict:'employee_code'});
+    if (saveError) {
+      summary.className='notice error'; summary.textContent='No se pudo actualizar el directorio. '+saveError.message;
+      importButton.disabled=false; importButton.textContent='Reintentar →'; return;
+    }
+    const added=parsed.filter(e=>!existingCodes.has(e.employee_code)).length;
+    const updated=parsed.length-added;
+    summary.className='notice success';
+    summary.textContent='Directorio actualizado correctamente. Nuevos: '+added+'. Actualizados: '+updated+'. Total procesado: '+parsed.length+'. Los registros no incluidos en el Excel permanecen sin cambios.';
+    preview.innerHTML='<div class="notice success">El directorio ya está disponible para las solicitudes de colaboradores.</div>';
+    importButton.textContent='Actualización completada';
+  });
 }
 
 function openUserForm() {
