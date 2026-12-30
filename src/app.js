@@ -172,13 +172,33 @@ function openUserForm() {
   document.querySelector('#bulk-file').addEventListener('change', async event => {
     parsedUsers = []; document.querySelector('#upload-bulk').disabled = true;
     const file = event.target.files?.[0]; if (!file) return;
-    const raw = (await file.text()).replace(/^\uFEFF/, '');
-    const rows = raw.split(/\r?\n/).filter(x => x.trim()).map(line => line.split(/[;,\t]/).map(cell => cell.trim().replace(/^"|"$/g, '')));
-    if (rows.length < 2) { document.querySelector('#bulk-preview').textContent = 'El archivo no contiene usuarios.'; return; }
-    const headers = rows.shift().map(v => v.replace(/^\uFEFF/, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim());
+    const raw = (await file.text()).replace(/^\\uFEFF/, '').trim();
+    const lines = raw.split(/\\r\\n|\\n|\\r/).filter(line => line.trim().length > 0);
+    if (lines.length < 2) {
+      document.querySelector('#bulk-preview').textContent = 'El archivo solo contiene encabezados o está vacío. Selecciona el CSV descargado de Solicitudes CB.';
+      return;
+    }
+    const delimiter = lines[0].includes(';') ? ';' : (lines[0].includes('\\t') ? '\\t' : ',');
+    const parseLine = line => {
+      const cells = []; let value = '', quoted = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"' && line[i + 1] === '"' && quoted) { value += '"'; i++; }
+        else if (ch === '"') quoted = !quoted;
+        else if (ch === delimiter && !quoted) { cells.push(value.trim()); value = ''; }
+        else value += ch;
+      }
+      cells.push(value.trim());
+      return cells;
+    };
+    const headers = parseLine(lines.shift()).map(v => v.replace(/^\\uFEFF/, '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim());
+    const rows = lines.map(parseLine);
     const col = aliases => headers.findIndex(h => aliases.includes(h));
     const ci=col(['codigo','codigo de empleado','employee_code']), ni=col(['nombre','nombre completo','full_name']), ri=col(['rol','categoria','role']);
-    if ([ci,ni,ri].some(x => x < 0)) { document.querySelector('#bulk-preview').textContent = 'Encabezados no reconocidos. Usa codigo,nombre,rol.'; return; }
+    if ([ci,ni,ri].some(x => x < 0)) {
+      document.querySelector('#bulk-preview').textContent = 'No se reconocieron las columnas. Se detectó: ' + headers.join(', ') + '. Se requieren codigo,nombre,rol.';
+      return;
+    }
     const roles={capataz:'capataz',administrador:'administrador',rrhh:'rrhh','recursos humanos':'rrhh'}, seen=new Set();
     for (const row of rows) {
       const employeeCode=String(row[ci]||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
