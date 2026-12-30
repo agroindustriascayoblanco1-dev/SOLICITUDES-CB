@@ -108,6 +108,7 @@ function renderShell(extra = '') {
         <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Solicitudes</h1></div><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>${roleNames[p.role] || 'Usuario'}</small></div></div></header>
         <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">Este es el resumen de actividad de solicitudes.</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
         ${extra}
+        ${p.role === 'rrhh' ? '<section class="hr-review-launch"><div><span class="eyebrow">ACCIÓN PENDIENTE</span><h2>Revisión final de Recursos Humanos</h2><p>Consulta y resuelve las solicitudes que ya fueron aprobadas por el administrador.</p></div><button id="hr-inbox-banner" class="primary-btn" type="button">Abrir bandeja de revisión →</button></section>' : ''}
         <section class="stats-grid">
           <article class="stat-card"><span class="stat-label">Solicitudes visibles</span><strong>${counts.all}</strong><small>Según tu perfil de acceso</small></article>
           <article class="stat-card"><span class="stat-label">En revisión</span><strong>${counts.pending}</strong><small>Pendientes de decisión</small></article>
@@ -122,6 +123,7 @@ function renderShell(extra = '') {
   document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
   document.querySelector('#refresh').addEventListener('click', loadRequests);
   document.querySelector('#hr-inbox')?.addEventListener('click', openHrInbox);
+  document.querySelector('#hr-inbox-banner')?.addEventListener('click', openHrInbox);
   document.querySelector('#hr-inbox-sidebar')?.addEventListener('click', openHrInbox);
   document.querySelectorAll('.view-request').forEach(button => button.addEventListener('click', () => currentProfile.role === 'rrhh' ? openHrRequestDetail(button.dataset.id) : openRequestDetail(button.dataset.id)));
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
