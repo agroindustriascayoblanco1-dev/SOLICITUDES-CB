@@ -133,25 +133,68 @@ async function openUserAdmin() {
   const users = data || [];
   renderShell(`
     <section class="form-card">
-      <div class="form-card-heading"><div><span class="eyebrow">SEGURIDAD Y ACCESOS</span><h2>Administrar usuarios y PIN</h2><p class="muted">Consulta los usuarios y genera un PIN nuevo cuando sea necesario.</p></div><button id="back-users" class="secondary-btn" type="button">← Volver</button></div>
+      <div class="form-card-heading"><div><span class="eyebrow">SEGURIDAD Y ACCESOS</span><h2>Administrar usuarios y PIN</h2><p class="muted">Restablece el PIN y prepara una tarjeta con las nuevas credenciales.</p></div><button id="back-users" class="secondary-btn" type="button">← Volver</button></div>
       <div class="field"><label for="user-search">Buscar por código o nombre</label><input id="user-search" type="search" placeholder="Escribe para filtrar…" /></div>
       <div class="table-card"><div class="table-wrap"><table><thead><tr><th>Código</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="users-body"></tbody></table></div></div>
       <div id="reset-result" class="form-message" role="status"></div>
+      <div id="pin-card-container"></div>
     </section>`);
   document.querySelector('#back-users').addEventListener('click', () => renderShell());
   const body = document.querySelector('#users-body');
   const draw = filter => {
     const q = filter.toLowerCase();
     body.innerHTML = users.filter(u => (u.employee_code + ' ' + u.full_name).toLowerCase().includes(q)).map(u => `
-      <tr><td>${esc(u.employee_code || '—')}</td><td><b>${esc(u.full_name)}</b></td><td>${esc(roleNames[u.role] || u.role)}</td><td>${u.is_active ? 'Activo' : 'Inactivo'}</td><td><button class="secondary-btn reset-user" data-id="${esc(u.user_id)}" data-code="${esc(u.employee_code)}" type="button" ${u.is_active ? '' : 'disabled'}>Restablecer PIN</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty-state">No hay coincidencias.</td></tr>';
+      <tr><td>${esc(u.employee_code || '—')}</td><td><b>${esc(u.full_name)}</b></td><td>${esc(roleNames[u.role] || u.role)}</td><td>${u.is_active ? 'Activo' : 'Inactivo'}</td><td><button class="secondary-btn reset-user" data-code="${esc(u.employee_code)}" type="button" ${u.is_active ? '' : 'disabled'}>Restablecer PIN</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty-state">No hay coincidencias.</td></tr>';
     body.querySelectorAll('.reset-user').forEach(button => button.addEventListener('click', async () => {
+      const user = users.find(u => u.employee_code === button.dataset.code);
       const pin = String(10000000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000000));
       if (!confirm('Se cambiará el PIN de ' + button.dataset.code + '. El PIN anterior dejará de funcionar. ¿Continuar?')) return;
       button.disabled = true; button.textContent = 'Actualizando…';
-      const { data: result, error: resetError } = await supabase.functions.invoke('permit-user-provision', { body: { action: 'reset_pin', employeeCode: button.dataset.code, pin } });
       const status = document.querySelector('#reset-result');
-      status.textContent = resetError || !result?.ok ? (result?.error || 'No se pudo restablecer el PIN.') : 'PIN nuevo para ' + result.employeeCode + ': ' + result.pin + '. Cópialo y entrégalo por un canal privado.';
-      status.classList.add('visible');
+      const cardContainer = document.querySelector('#pin-card-container');
+      cardContainer.innerHTML = '';
+      const { data: result, error: resetError } = await supabase.functions.invoke('permit-user-provision', { body: { action: 'reset_pin', employeeCode: button.dataset.code, pin } });
+      if (resetError || !result?.ok) {
+        status.textContent = result?.error || 'No se pudo restablecer el PIN.';
+        status.classList.add('visible');
+      } else {
+        status.textContent = 'PIN actualizado correctamente. Entrega esta tarjeta al colaborador por un canal privado.';
+        status.classList.add('visible');
+        cardContainer.innerHTML = `
+          <article class="table-card" style="margin-top:18px;max-width:520px;border:1px solid #d9e3dd;border-radius:16px;padding:24px;background:#fff;color:#173d35">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+              <div><div style="font-size:11px;letter-spacing:1.5px;font-weight:700;color:#668078">AGROINDUSTRIAS CAYO BLANCO</div><h3 style="margin:6px 0 0;font-size:20px">Tarjeta de acceso</h3><div style="font-size:12px;color:#718078">SOLICITUDES CB</div></div>
+              <div style="width:42px;height:42px;border-radius:12px;background:#eaf1ed;display:grid;place-items:center;font-weight:800">CB</div>
+            </div>
+            <div style="margin-top:22px;border-top:1px solid #e5ebe7;padding-top:16px">
+              <div style="font-size:11px;color:#718078;text-transform:uppercase">Colaborador</div><div style="font-size:17px;font-weight:700;margin-top:3px">${esc(user?.full_name || result.employeeCode)}</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
+                <div><div style="font-size:11px;color:#718078;text-transform:uppercase">Código</div><b>${esc(result.employeeCode)}</b></div>
+                <div><div style="font-size:11px;color:#718078;text-transform:uppercase">Rol</div><b>${esc(roleNames[user?.role] || user?.role || 'Usuario')}</b></div>
+              </div>
+              <div style="margin-top:18px;padding:16px;border-radius:12px;background:#f1f5f2">
+                <div style="font-size:11px;color:#718078;text-transform:uppercase;letter-spacing:1px">Nuevo PIN de acceso</div>
+                <div style="font-size:30px;letter-spacing:5px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums">${esc(result.pin)}</div>
+              </div>
+            </div>
+            <p style="font-size:11px;color:#718078;margin:16px 0 0">Credencial personal y confidencial. No compartir con otras personas.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
+              <button id="print-pin-card" class="primary-btn compact" type="button">Imprimir / Guardar PDF</button>
+              <button id="copy-pin-card" class="secondary-btn" type="button">Copiar PIN</button>
+            </div>
+          </article>`;
+        document.querySelector('#print-pin-card').addEventListener('click', () => {
+          const card = cardContainer.querySelector('article');
+          const printWindow = window.open('', '_blank', 'width=760,height=650');
+          if (!printWindow) { status.textContent = 'Permite las ventanas emergentes para imprimir o guardar la tarjeta en PDF.'; return; }
+          printWindow.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Tarjeta de acceso Solicitudes CB</title><style>body{font-family:Arial,sans-serif;padding:35px;color:#173d35}article{max-width:520px;margin:30px auto;border:1px solid #d9e3dd;border-radius:16px;padding:24px}button{display:none!important}</style></head><body>' + card.outerHTML + '</body></html>');
+          printWindow.document.close(); printWindow.focus(); printWindow.print();
+        });
+        document.querySelector('#copy-pin-card').addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(result.pin); status.textContent = 'PIN copiado.'; }
+          catch { status.textContent = 'No se pudo copiar automáticamente. Puedes seleccionarlo en la tarjeta.'; }
+        });
+      }
       button.disabled = false; button.textContent = 'Restablecer PIN';
     }));
   };
