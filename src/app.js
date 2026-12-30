@@ -172,13 +172,13 @@ function openUserForm() {
   document.querySelector('#bulk-file').addEventListener('change', async event => {
     parsedUsers = []; document.querySelector('#upload-bulk').disabled = true;
     const file = event.target.files?.[0]; if (!file) return;
-    const raw = (await file.text()).replace(/^\\uFEFF/, '').trim();
-    const lines = raw.split(/\\r\\n|\\n|\\r/).filter(line => line.trim().length > 0);
+    const raw = (await file.text()).replace(/^\uFEFF/, '').trim();
+    const lines = raw.split(/\r\n|\n|\r/).filter(line => line.trim().length > 0);
     if (lines.length < 2) {
       document.querySelector('#bulk-preview').textContent = 'El archivo solo contiene encabezados o está vacío. Selecciona el CSV descargado de Solicitudes CB.';
       return;
     }
-    const delimiter = lines[0].includes(';') ? ';' : (lines[0].includes('\\t') ? '\\t' : ',');
+    const delimiter = lines[0].includes(';') ? ';' : (lines[0].includes('\t') ? '\t' : ',');
     const parseLine = line => {
       const cells = []; let value = '', quoted = false;
       for (let i = 0; i < line.length; i++) {
@@ -191,7 +191,7 @@ function openUserForm() {
       cells.push(value.trim());
       return cells;
     };
-    const headers = parseLine(lines.shift()).map(v => v.replace(/^\\uFEFF/, '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim());
+    const headers = parseLine(lines.shift()).map(v => v.replace(/^\uFEFF/, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim());
     const rows = lines.map(parseLine);
     const col = aliases => headers.findIndex(h => aliases.includes(h));
     const ci=col(['codigo','codigo de empleado','employee_code']), ni=col(['nombre','nombre completo','full_name']), ri=col(['rol','categoria','role']);
