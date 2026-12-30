@@ -1,7 +1,9 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.57.4';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: { storageKey: 'solicitudes-cb-session', autoRefreshToken: true, persistSession: true, detectSessionInUrl: false }
+});
 const app = document.querySelector('#app');
 let currentProfile = null;
 let currentRequests = [];
@@ -31,8 +33,8 @@ function renderLogin(message = '') {
         <form id="login-form" class="login-card">
           <div class="mobile-brand"><div class="brand-mark">CB</div><strong>Solicitudes CB</strong></div>
           <span class="eyebrow">BIENVENIDO</span><h2>Iniciar sesión</h2><p class="muted">Ingresa con las credenciales habilitadas por Recursos Humanos.</p>
-          <label for="email">Correo electrónico</label><input id="email" name="email" type="email" autocomplete="username" placeholder="usuario@empresa.com" required />
-          <label for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Tu contraseña" required />
+          <label for="employee-code">Código de empleado</label><input id="employee-code" name="employee_code" type="text" inputmode="text" autocomplete="username" autocapitalize="characters" maxlength="16" placeholder="Tu código de empleado" required />
+          <label for="pin">PIN de acceso</label><input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="current-password" placeholder="PIN de 8 dígitos" required />
           <div id="login-message" class="form-message ${message ? 'visible' : ''}" role="alert">${esc(message)}</div>
           <button class="primary-btn" type="submit">Entrar <span aria-hidden="true">→</span></button>
           <p class="login-note">El acceso es personal. Si no tienes usuario, solicita habilitación a RR. HH.</p>
@@ -47,9 +49,15 @@ async function signIn(event) {
   const form = new FormData(event.currentTarget);
   const button = event.currentTarget.querySelector('button');
   button.disabled = true; button.textContent = 'Validando…';
+  const employeeCode = String(form.get('employee_code') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const pin = String(form.get('pin') || '');
+  if (!/^[A-Z0-9]{6,16}$/.test(employeeCode) || !/^\\d{8}$/.test(pin)) {
+    renderLogin('Ingresa un código válido y un PIN de 8 dígitos.');
+    return;
+  }
   const { error } = await supabase.auth.signInWithPassword({
-    email: String(form.get('email')).trim(),
-    password: String(form.get('password'))
+    email: employeeCode.toLowerCase() + '@solicitudes.cayoblanco.hn',
+    password: pin
   });
   if (error) { renderLogin('No fue posible iniciar sesión. Verifica tus datos o consulta con RR. HH.'); return; }
   await loadProfile();
@@ -104,7 +112,7 @@ function renderShell(extra = '') {
           <article class="stat-card"><span class="stat-label">En revisión</span><strong>${counts.pending}</strong><small>Pendientes de decisión</small></article>
           <article class="stat-card"><span class="stat-label">Aprobadas</span><strong>${counts.approved}</strong><small>Proceso completado</small></article>
         </section>
-        <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
+        <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}${p.role === 'rrhh' ? '<button id="manage-users" class="primary-btn compact" type="button">＋ Crear acceso</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
           <div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th></tr></thead><tbody>${currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td></tr>`).join('') : '<tr><td colspan="5" class="empty-state">Todavía no hay solicitudes visibles.</td></tr>'}</tbody></table></div>
         </section>
         <footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
@@ -113,6 +121,60 @@ function renderShell(extra = '') {
   document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
   document.querySelector('#refresh').addEventListener('click', loadRequests);
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
+  document.querySelector('#manage-users')?.addEventListener('click', openUserForm);
+}
+
+function openUserForm() {
+  renderShell(`
+    <section class="form-card">
+      <div class="form-card-heading"><div><span class="eyebrow">ADMINISTRACIÓN DE ACCESOS</span><h2>Crear usuario</h2><p class="muted">Usa el mismo código de empleado. El PIN será individual y tendrá 8 dígitos.</p></div><button id="back-dashboard" class="secondary-btn" type="button">← Volver</button></div>
+      <form id="user-form" class="request-form">
+        <div class="form-grid">
+          <div class="field"><label for="user-code">Código de empleado *</label><input id="user-code" name="employeeCode" maxlength="16" autocomplete="off" required /></div>
+          <div class="field"><label for="user-name">Nombre completo *</label><input id="user-name" name="fullName" maxlength="160" required /></div>
+          <div class="field"><label for="user-role">Rol *</label><select id="user-role" name="role" required><option value="capataz">Capataz</option><option value="administrador">Administrador</option><option value="rrhh">Recursos Humanos</option></select></div>
+          <div class="field"><label for="user-pin">PIN inicial (8 dígitos) *</label><div class="pin-row"><input id="user-pin" name="pin" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="new-password" required /><button id="generate-pin" type="button" class="secondary-btn">Generar PIN</button></div></div>
+        </div>
+        <div class="notice warning">Entrega el PIN directamente al usuario por un canal privado. No lo compartas en grupos.</div>
+        <div id="user-message" class="form-message" role="alert"></div>
+        <div class="form-actions"><button id="cancel-user" type="button" class="secondary-btn">Cancelar</button><button id="create-user" type="submit" class="primary-btn">Crear acceso →</button></div>
+      </form>
+    </section>`);
+  document.querySelector('#back-dashboard').addEventListener('click', () => renderShell());
+  document.querySelector('#cancel-user').addEventListener('click', () => renderShell());
+  document.querySelector('#generate-pin').addEventListener('click', () => {
+    const bytes = crypto.getRandomValues(new Uint32Array(1));
+    document.querySelector('#user-pin').value = String(10000000 + (bytes[0] % 90000000));
+  });
+  document.querySelector('#user-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const button = document.querySelector('#create-user');
+    const message = document.querySelector('#user-message');
+    const payload = {
+      employeeCode: String(form.get('employeeCode') || '').trim().toUpperCase(),
+      fullName: String(form.get('fullName') || '').trim(),
+      role: String(form.get('role') || ''),
+      pin: String(form.get('pin') || '')
+    };
+    if (!/^[A-Z0-9]{6,16}$/.test(payload.employeeCode) || payload.fullName.length < 3 || !/^\\d{8}$/.test(payload.pin)) {
+      message.textContent = 'Verifica el código, nombre y PIN de 8 dígitos.';
+      message.classList.add('visible');
+      return;
+    }
+    button.disabled = true; button.textContent = 'Creando…';
+    const { data, error } = await supabase.functions.invoke('permit-user-provision', { body: payload });
+    if (error || !data?.ok) {
+      message.textContent = data?.error || 'No se pudo crear el acceso. Inténtalo nuevamente.';
+      message.classList.add('visible');
+      button.disabled = false; button.textContent = 'Crear acceso →';
+      return;
+    }
+    message.textContent = `Acceso creado para ${data.fullName} (${data.employeeCode}). Entrega el PIN de forma privada.`;
+    message.classList.add('visible');
+    event.currentTarget.reset();
+    button.disabled = false; button.textContent = 'Crear acceso →';
+  });
 }
 
 async function openRequestForm() {
