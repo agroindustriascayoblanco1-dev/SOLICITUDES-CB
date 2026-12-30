@@ -20,7 +20,7 @@ const statusNames = {
   aprobada: 'Aprobada'
 };
 const dateFmt = value => value ? new Date(value + 'T00:00:00').toLocaleDateString('es-HN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
-const eventNames = { solicitud_creada: 'Solicitud registrada', estado_actualizado: 'Cambio de estado', observacion_actualizada: 'Observación actualizada' };
+const eventNames = { solicitud_creada: 'Solicitud registrada', registro_inicial_bitacora: 'Registro incorporado al historial', estado_actualizado: 'Cambio de estado', observacion_actualizada: 'Observación actualizada' };
 async function fetchRequestAudit(requestId) {
   const { data, error } = await supabase.from('permit_request_audit').select('event_type, old_status, new_status, actor_name, notes, created_at').eq('request_id', requestId).order('created_at', { ascending: true });
   if (error) { console.warn('No se pudo cargar la bitácora:', error.message); return []; }
