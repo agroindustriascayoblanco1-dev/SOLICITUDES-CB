@@ -21,3 +21,11 @@
     flex-direction: column;
   }
 }
+
+/* Acceso visible a revisión final de RR. HH. */
+.hr-review-launch{display:flex;align-items:center;justify-content:space-between;gap:22px;margin:20px 0;padding:22px 24px;background:#eaf1e9;border:1px solid #d6e3d6;border-left:5px solid #24584a;border-radius:12px}
+.hr-review-launch h2{font:800 19px Manrope,sans-serif;color:#173d35;margin:6px 0}
+.hr-review-launch p{margin:0;color:#52665c;font-size:12px;line-height:1.6}
+.hr-review-launch .primary-btn{width:auto;min-width:220px;margin:0;padding:0 18px;white-space:nowrap}
+@media(max-width:850px){.sidebar #hr-inbox-sidebar{display:flex!important;align-items:center;white-space:nowrap;padding:10px 12px;font-size:11px;background:#ffffff20;flex:0 0 auto}.sidebar{overflow-x:auto}.sidebar-bottom{margin-left:auto;flex:0 0 auto}}
+@media(max-width:650px){.hr-review-launch{align-items:stretch;flex-direction:column;padding:17px}.hr-review-launch .primary-btn{width:100%;min-width:0}}
