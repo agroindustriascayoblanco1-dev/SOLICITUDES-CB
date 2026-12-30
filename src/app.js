@@ -498,12 +498,12 @@ async function openRequestForm() {
   const supervisors = ['Oscar Dominguez','Cáterin Raudales','Miguel Mejia','Víctor Cuellar','Elgar Avila','Marco Garcia','Tirsa Paz','Oscar Castillo','Jorge Montoya','Isaac Torres','Misael Zelaya','Darwin Velsquez'];
   renderShell(`
     <section class="form-card request-form-card">
-      <div class="form-card-heading"><div><span class="eyebrow">RR. HH. · FORMULARIO DE SOLICITUD</span><h2>Solicitud de permiso</h2><p class="muted">Completa cada apartado. Los datos del colaborador se cargarán desde el directorio.</p></div><button id="back-dashboard" class="secondary-btn" type="button">← Volver</button></div>
+      <div class="form-card-heading"><div><span class="eyebrow">CAPATAZ · REGISTRO DE PERMISO</span><h2>Solicitud de permiso del colaborador</h2><p class="muted">Completa este formulario en nombre del colaborador. Sus datos se cargarán desde el directorio de personal.</p></div><button id="back-dashboard" class="secondary-btn" type="button">← Volver</button></div>
       ${!employees.length ? '<div class="notice warning">El directorio de colaboradores no tiene registros activos o no está disponible. RR. HH. debe cargarlo antes de registrar solicitudes.</div>' : ''}
       ${!administrators.length ? '<div class="notice warning">No hay administradores activos configurados. RR. HH. debe habilitar al menos uno antes de enviar solicitudes.</div>' : ''}
       <form id="request-form" class="request-form">
-        <div class="request-intro"><span>📝</span><div><b>Formulario RRHH.02</b><small>Solicitud de permiso · Agroindustrias Cayo Blanco</small></div><span class="required-note">* Campos obligatorios</span></div>
-        <div class="form-section-title"><span>01</span><div><b>Información básica</b><small>Busca y selecciona al colaborador que solicita el permiso.</small></div></div>
+        <div class="request-intro"><span>📝</span><div><b>RRHH.02 · Solicitud de permiso</b><small>Agroindustrias Cayo Blanco · Formulario para uso del capataz</small></div><span class="required-note">* Campos obligatorios</span></div>
+        <div class="form-section-title"><span>01</span><div><b>Información básica</b><small>Identifica al colaborador y verifica sus datos antes de continuar.</small></div></div>
         <div class="form-grid">
           <div class="field full"><label for="employee-search">🔎 Buscar colaborador</label><input id="employee-search" type="search" placeholder="Escribe nombre, código, finca o puesto…" autocomplete="off" ${!employees.length?'disabled':''}><small>Escribe para filtrar el directorio y luego selecciona al colaborador.</small></div>
           <div class="field full"><label for="employee">Nombre del colaborador *</label><select id="employee" name="employee" required ${!employees.length?'disabled':''}><option value="">Selecciona un colaborador…</option>${employeeOptions}</select></div>
@@ -533,7 +533,7 @@ async function openRequestForm() {
           <div class="field full"><label for="contact-method">Método preferido de comunicación *</label><select id="contact-method" name="contact_method" required><option value="">Seleccionar método…</option><option>Llamada normal</option><option>Mensaje de texto normal</option><option>Llamada por WhatsApp</option><option>Mensaje por WhatsApp</option><option>Otros</option></select></div>
           <div class="field full" id="contact-other-field" hidden><label for="contact-other">Especifique otro medio de contacto *</label><input id="contact-other" name="contact_other" type="text" maxlength="120" placeholder="Indica cómo podemos contactarte"></div>
         </div>
-        <div class="form-section-title"><span>05</span><div><b>Firmas de conformidad</b><small>El colaborador y el capataz deben firmar para confirmar la solicitud.</small></div></div>
+        <div class="form-section-title"><span>05</span><div><b>Firmas de conformidad</b><small>Se requieren ambas firmas para confirmar la información presentada.</small></div></div>
         <div class="signature-grid">
           <div class="signature-box"><div class="signature-head"><b>✍️ Firma del colaborador *</b><button type="button" class="clear-sign" data-clear="employee-signature">Limpiar</button></div><canvas id="employee-signature" width="720" height="190" aria-label="Firma del colaborador"></canvas><small>Firma en el recuadro para confirmar que la información es correcta.</small></div>
           <div class="signature-box"><div class="signature-head"><b>✍️ Firma del capataz *</b><button type="button" class="clear-sign" data-clear="foreman-signature">Limpiar</button></div><canvas id="foreman-signature" width="720" height="190" aria-label="Firma del capataz"></canvas><small>Firma del capataz a cargo de la solicitud.</small></div>
