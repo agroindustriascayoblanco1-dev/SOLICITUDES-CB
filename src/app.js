@@ -218,7 +218,7 @@ async function openHrRequestDetail(requestId) {
   const request = currentRequests.find(r => r.id === requestId);
   if (!request) return;
   const pending = request.status === 'pendiente_rrhh';
-  const detail = `<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">REVISIÓN FINAL · RECURSOS HUMANOS</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">Verifica la solicitud y la decisión del administrador.</p></div><button id="back-hr-list" class="secondary-btn" type="button">← Volver</button></div><div class="stats-grid"><article class="stat-card"><span class="stat-label">Colaborador</span><strong style="font-size:17px">${esc(request.employee_name_snapshot)}</strong><small>${esc(request.employee_code)}</small></article><article class="stat-card"><span class="stat-label">Tipo</span><strong style="font-size:17px">${esc(request.leave_type)}</strong><small>${statusNames[request.status] || esc(request.status)}</small></article><article class="stat-card"><span class="stat-label">Periodo</span><strong style="font-size:17px">${dateFmt(request.start_date)}</strong><small>Hasta ${dateFmt(request.end_date)}</small></article></div><div class="notice"><b>Motivo:</b><br>${esc(request.reason)}</div><div class="notice"><b>Horario:</b> ${request.is_full_day ? 'Día completo' : esc(request.start_time) + ' a ' + esc(request.end_time)}</div><div class="notice contact-card"><b>Contacto del colaborador</b><p>${request.employee_phone ? esc(request.employee_phone) : 'No se registró teléfono.'}</p>${request.employee_phone ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(request.employee_phone.replace(/\D/g,''))}?text=${encodeURIComponent(request.status === 'aprobada' ? 'Tu solicitud de permiso ha sido APROBADA.' : request.status.startsWith('rechazada') ? 'Tu solicitud de permiso ha sido RECHAZADA. Comunícate con Recursos Humanos para más información.' : 'Hola, nos comunicamos de Recursos Humanos respecto a tu solicitud de permiso.')}">Abrir WhatsApp</a>` : ''}</div><div class="notice"><b>Observaciones del administrador:</b><br>${esc(request.administrator_notes || 'Sin observaciones')}</div><div class="signature-grid"><div class="signature-box"><b>Firma del colaborador</b><img alt="Firma del colaborador" src="${request.employee_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div><div class="signature-box"><b>Firma del capataz</b><img alt="Firma del capataz" src="${request.foreman_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div></div>${pending ? '<div class="field"><label for="hr-notes">Observaciones de RR. HH. (opcional)</label><textarea id="hr-notes" rows="3" maxlength="1000" placeholder="Observaciones o motivo del rechazo…"></textarea></div><div class="form-actions"><button id="hr-reject" class="secondary-btn" type="button">Rechazar solicitud</button><button id="hr-approve" class="primary-btn" type="button">Aprobación final →</button></div>' : '<div class="notice">Decisión final de RR. HH.: ' + esc(request.hr_notes || 'Sin observaciones') + '</div>'}<div class="form-actions"><button id="print-request" class="secondary-btn" type="button">Imprimir / Guardar PDF</button></div><div id="hr-decision-message" class="form-message" role="status"></div></section>`;
+  const detail = `<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">REVISIÓN FINAL · RECURSOS HUMANOS</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">Verifica la solicitud y la decisión del administrador.</p></div><button id="back-hr-list" class="secondary-btn" type="button">← Volver</button></div><div class="stats-grid"><article class="stat-card"><span class="stat-label">Colaborador</span><strong style="font-size:17px">${esc(request.employee_name_snapshot)}</strong><small>${esc(request.employee_code)}</small></article><article class="stat-card"><span class="stat-label">Tipo</span><strong style="font-size:17px">${esc(request.leave_type)}</strong><small>${statusNames[request.status] || esc(request.status)}</small></article><article class="stat-card"><span class="stat-label">Periodo</span><strong style="font-size:17px">${dateFmt(request.start_date)}</strong><small>Hasta ${dateFmt(request.end_date)}</small></article></div><div class="notice"><b>Motivo:</b><br>${esc(request.reason)}</div><div class="notice"><b>Duración solicitada:</b> ${Number(request.permission_days||0)} día(s) · ${Number(request.permission_hours||0)} hora(s)${request.departure_time ? ' · Hora de salida: '+esc(request.departure_time) : ''}</div><div class="notice"><b>Jefe inmediato:</b> ${esc(request.immediate_supervisor||'No especificado')} · <b>Capataz:</b> ${esc(request.foreman_name||'No especificado')} · <b>Medio de contacto:</b> ${esc(request.contact_method||'No especificado')}${request.contact_other ? ' — '+esc(request.contact_other) : ''}</div>${request.medical_attachment ? '<div class="notice"><b>Adjunto médico:</b> <a href="'+request.medical_attachment+'" target="_blank" rel="noopener">Ver documento adjunto</a></div>' : ''}<div class="notice contact-card"><b>Contacto del colaborador</b><p>${request.employee_phone ? esc(request.employee_phone) : 'No se registró teléfono.'}</p>${request.employee_phone ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(request.employee_phone.replace(/\D/g,''))}?text=${encodeURIComponent(request.status === 'aprobada' ? 'Tu solicitud de permiso ha sido APROBADA.' : request.status.startsWith('rechazada') ? 'Tu solicitud de permiso ha sido RECHAZADA. Comunícate con Recursos Humanos para más información.' : 'Hola, nos comunicamos de Recursos Humanos respecto a tu solicitud de permiso.')}">Abrir WhatsApp</a>` : ''}</div><div class="notice"><b>Observaciones del administrador:</b><br>${esc(request.administrator_notes || 'Sin observaciones')}</div><div class="signature-grid"><div class="signature-box"><b>Firma del colaborador</b><img alt="Firma del colaborador" src="${request.employee_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div><div class="signature-box"><b>Firma del capataz</b><img alt="Firma del capataz" src="${request.foreman_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div></div>${pending ? '<div class="field"><label for="hr-notes">Observaciones de RR. HH. (opcional)</label><textarea id="hr-notes" rows="3" maxlength="1000" placeholder="Observaciones o motivo del rechazo…"></textarea></div><div class="form-actions"><button id="hr-reject" class="secondary-btn" type="button">Rechazar solicitud</button><button id="hr-approve" class="primary-btn" type="button">Aprobación final →</button></div>' : '<div class="notice">Decisión final de RR. HH.: ' + esc(request.hr_notes || 'Sin observaciones') + '</div>'}<div class="form-actions"><button id="print-request" class="secondary-btn" type="button">Imprimir / Guardar PDF</button></div><div id="hr-decision-message" class="form-message" role="status"></div></section>`;
   renderShell(detail);
   document.querySelector('#back-hr-list').addEventListener('click', () => renderShell());
   document.querySelector('#print-request').addEventListener('click', () => printRequestDocument(request, 'rrhh'));
@@ -600,62 +600,39 @@ async function readMedicalAttachment() {
 
 async function submitRequest(event, pads) {
   event.preventDefault();
-  const form = event.currentTarget;
-  const message = document.querySelector('#request-message');
-  const button = document.querySelector('#submit-request');
-  const values = new FormData(form);
-  const employee = employees.find(e => e.employee_code === values.get('employee'));
-  const start = String(values.get('start_date') || '');
-  const end = String(values.get('end_date') || '');
-  const fullDay = document.querySelector('#full-day').checked;
-  const startTime = String(values.get('start_time') || '');
-  const endTime = String(values.get('end_time') || '');
-  const showError = text => { message.textContent = text; message.classList.add('visible'); };
-  if (!employee) return showError('Selecciona un colaborador válido.');
-  if (!values.get('administrator')) return showError('Selecciona al administrador responsable.');
-  const employeePhone=String(values.get('employee_phone')||'').trim();
-  const phoneDigits=employeePhone.replace(/\D/g,'');
-  if(!/^(?:504)?[0-9]{8}$/.test(phoneDigits)) return showError('Ingresa un teléfono válido de Honduras: 8 dígitos, con o sin código +504.');
-  if (!start || !end || end < start) return showError('Revisa el periodo: la fecha final no puede ser anterior a la inicial.');
-  if (!fullDay && (!startTime || !endTime || endTime <= startTime)) return showError('Para permisos por horas, indica un rango horario válido.');
-  if (!pads['employee-signature'].hasSignature() || !pads['foreman-signature'].hasSignature()) return showError('Se necesitan las dos firmas antes de enviar la solicitud.');
+  const form=event.currentTarget,message=document.querySelector('#request-message'),button=document.querySelector('#submit-request');
+  const values=new FormData(form),employee=employees.find(e=>e.employee_code===values.get('employee'));
+  const start=String(values.get('start_date')||''),end=String(values.get('end_date')||'');
+  const days=Number(values.get('permission_days')||0),hours=Number(values.get('permission_hours')||0);
+  const showError=text=>{message.textContent=text;message.classList.add('visible');};
+  if(!employee)return showError('Selecciona un colaborador válido.');
+  if(!values.get('administrator'))return showError('Selecciona al administrador responsable.');
+  const phoneDigits=String(values.get('employee_phone')||'').replace(/\D/g,'');
+  if(!/^(?:504)?[0-9]{8}$/.test(phoneDigits))return showError('Ingresa un teléfono válido de Honduras: 8 dígitos, con o sin código +504.');
+  if(!start||!end||end<start)return showError('Revisa el periodo: la fecha final no puede ser anterior a la inicial.');
+  if(days<0||days>30||hours<0||hours>8)return showError('La cantidad debe estar entre 0 y 30 días, y entre 0 y 8 horas.');
+  if(days===0&&hours===0)return showError('Indica al menos un día o una hora de permiso.');
+  if(!pads['employee-signature'].hasSignature()||!pads['foreman-signature'].hasSignature())return showError('Se necesitan las dos firmas antes de enviar la solicitud.');
   const medicalFile=document.querySelector('#medical-attachment')?.files?.[0];
   if(medicalFile&&medicalFile.size>2*1024*1024)return showError('El adjunto médico no puede superar 2 MB.');
   if(values.get('contact_method')==='Otros'&&!String(values.get('contact_other')||'').trim())return showError('Especifica el medio de contacto alternativo.');
-  button.disabled = true; button.textContent = 'Enviando…';
-  const payload = {
-    employee_code: employee.employee_code,
-    employee_name_snapshot: employee.display_name,
-    employee_phone: phoneDigits.length===11 ? phoneDigits : '504'+phoneDigits,
-    foreman_name: currentProfile.full_name || null,
-    immediate_supervisor: values.get('supervisor'),
-    permission_days: Number(values.get('permission_days') || 0),
-    permission_hours: Number(values.get('permission_hours') || 0),
-    departure_time: values.get('departure_time') || null,
-    contact_method: values.get('contact_method'),
-    contact_other: values.get('contact_other') || null,
-    medical_attachment: await readMedicalAttachment(),
-    created_by: currentProfile.user_id,
-    administrator_id: values.get('administrator'),
-    leave_type: values.get('leave_type'),
-    reason: String(values.get('reason') || '').trim(),
-    start_date: start,
-    end_date: end,
-    start_time: fullDay ? null : startTime,
-    end_time: fullDay ? null : endTime,
-    is_full_day: fullDay,
-    employee_signature: pads['employee-signature'].data(),
-    foreman_signature: pads['foreman-signature'].data(),
-    status: 'pendiente_administrador'
+  button.disabled=true;button.textContent='Enviando…';
+  const payload={
+    employee_code:employee.employee_code,employee_name_snapshot:employee.display_name,
+    employee_phone:phoneDigits.length===11?phoneDigits:'504'+phoneDigits,
+    foreman_name:currentProfile.full_name||null,immediate_supervisor:values.get('supervisor'),
+    permission_days:days,permission_hours:hours,departure_time:values.get('departure_time')||null,
+    contact_method:values.get('contact_method'),contact_other:values.get('contact_other')||null,
+    created_by:currentProfile.user_id,administrator_id:values.get('administrator'),
+    leave_type:values.get('leave_type'),reason:String(values.get('reason')||'').trim(),
+    start_date:start,end_date:end,start_time:null,end_time:null,is_full_day:hours===0,
+    employee_signature:pads['employee-signature'].data(),foreman_signature:pads['foreman-signature'].data(),
+    status:'pendiente_administrador'
   };
-  let { error };
-  try { payload.medical_attachment=await readMedicalAttachment(); ({error}=await supabase.from('permit_requests').insert(payload)); }
+  let error=null;
+  try{payload.medical_attachment=await readMedicalAttachment();({error}=await supabase.from('permit_requests').insert(payload));}
   catch(uploadError){error=uploadError;}
-  if (error) {
-    button.disabled = false; button.textContent = 'Enviar a administrador →';
-    showError('No se pudo guardar la solicitud. Verifica los datos y permisos de acceso; si continúa, consulta con soporte.');
-    return;
-  }
+  if(error){button.disabled=false;button.textContent='Enviar a administrador →';showError('No se pudo guardar la solicitud. Verifica los datos y permisos de acceso; si continúa, consulta con soporte.');return;}
   await loadRequests();
 }
 
