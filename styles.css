@@ -484,3 +484,8 @@ img,canvas,svg{max-width:100%}
  .user-chip b{max-width:190px}
  .hr-home-summary{gap:16px}
 }
+
+/* Aviso visible para el administrador asignado */
+.admin-pending-alert{display:grid;gap:5px;margin:0 0 18px;padding:16px 18px;border-color:#ead9ae!important;background:#fff8e8!important;color:#76591f!important}
+.admin-pending-alert b{font-size:13px;color:#78551b}
+.admin-pending-alert span{font-size:11px;line-height:1.5;color:#806d48}
