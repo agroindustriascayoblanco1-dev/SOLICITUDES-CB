@@ -112,7 +112,7 @@ function renderShell(extra = '') {
           <article class="stat-card"><span class="stat-label">En revisión</span><strong>${counts.pending}</strong><small>Pendientes de decisión</small></article>
           <article class="stat-card"><span class="stat-label">Aprobadas</span><strong>${counts.approved}</strong><small>Proceso completado</small></article>
         </section>
-        <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}${p.role === 'rrhh' ? '<button id="manage-users" class="primary-btn compact" type="button">＋ Crear acceso</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
+        <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}${p.role === 'rrhh' ? '<button id="manage-users" class="primary-btn compact" type="button">＋ Carga masiva</button><button id="admin-users" class="secondary-btn" type="button">Administrar PIN</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
           <div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th></tr></thead><tbody>${currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td></tr>`).join('') : '<tr><td colspan="5" class="empty-state">Todavía no hay solicitudes visibles.</td></tr>'}</tbody></table></div>
         </section>
         <footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
@@ -121,7 +121,41 @@ function renderShell(extra = '') {
   document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
   document.querySelector('#refresh').addEventListener('click', loadRequests);
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
-  document.querySelector('#manage-users')?.addEventListener('click', openUserForm);
+  document.querySelector('#manage-users')?.addEventListener('click', openUserForm);\n  document.querySelector('#admin-users')?.addEventListener('click', openUserAdmin);
+}
+
+
+async function openUserAdmin() {
+  const { data, error } = await supabase.from('permit_profiles')
+    .select('user_id, employee_code, full_name, role, is_active').order('full_name');
+  if (error) { renderShell('<div class="notice error">No se pudo cargar el directorio de accesos.</div>'); return; }
+  const users = data || [];
+  renderShell(`
+    <section class="form-card">
+      <div class="form-card-heading"><div><span class="eyebrow">SEGURIDAD Y ACCESOS</span><h2>Administrar usuarios y PIN</h2><p class="muted">Consulta los usuarios y genera un PIN nuevo cuando sea necesario.</p></div><button id="back-users" class="secondary-btn" type="button">← Volver</button></div>
+      <div class="field"><label for="user-search">Buscar por código o nombre</label><input id="user-search" type="search" placeholder="Escribe para filtrar…" /></div>
+      <div class="table-card"><div class="table-wrap"><table><thead><tr><th>Código</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="users-body"></tbody></table></div></div>
+      <div id="reset-result" class="form-message" role="status"></div>
+    </section>`);
+  document.querySelector('#back-users').addEventListener('click', () => renderShell());
+  const body = document.querySelector('#users-body');
+  const draw = filter => {
+    const q = filter.toLowerCase();
+    body.innerHTML = users.filter(u => (u.employee_code + ' ' + u.full_name).toLowerCase().includes(q)).map(u => `
+      <tr><td>${esc(u.employee_code || '—')}</td><td><b>${esc(u.full_name)}</b></td><td>${esc(roleNames[u.role] || u.role)}</td><td>${u.is_active ? 'Activo' : 'Inactivo'}</td><td><button class="secondary-btn reset-user" data-id="${esc(u.user_id)}" data-code="${esc(u.employee_code)}" type="button" ${u.is_active ? '' : 'disabled'}>Restablecer PIN</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty-state">No hay coincidencias.</td></tr>';
+    body.querySelectorAll('.reset-user').forEach(button => button.addEventListener('click', async () => {
+      const pin = String(10000000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000000));
+      if (!confirm('Se cambiará el PIN de ' + button.dataset.code + '. El PIN anterior dejará de funcionar. ¿Continuar?')) return;
+      button.disabled = true; button.textContent = 'Actualizando…';
+      const { data: result, error: resetError } = await supabase.functions.invoke('permit-user-provision', { body: { action: 'reset_pin', employeeCode: button.dataset.code, pin } });
+      const status = document.querySelector('#reset-result');
+      status.textContent = resetError || !result?.ok ? (result?.error || 'No se pudo restablecer el PIN.') : 'PIN nuevo para ' + result.employeeCode + ': ' + result.pin + '. Cópialo y entrégalo por un canal privado.';
+      status.classList.add('visible');
+      button.disabled = false; button.textContent = 'Restablecer PIN';
+    }));
+  };
+  document.querySelector('#user-search').addEventListener('input', e => draw(e.target.value));
+  draw('');
 }
 
 function openUserForm() {
