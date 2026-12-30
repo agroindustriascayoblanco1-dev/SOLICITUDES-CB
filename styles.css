@@ -341,3 +341,23 @@ td b{color:#263b31;font-weight:700}
 .request-form .form-actions{position:sticky;bottom:0;z-index:2;margin:22px -8px -8px;padding:16px 8px 8px;background:linear-gradient(180deg,rgba(255,255,255,.88),#fff 25%);border-top:1px solid #e9efea}
 .request-form .form-actions .primary-btn{min-width:210px}
 @media(max-width:640px){.request-intro{align-items:flex-start;flex-wrap:wrap}.required-note{width:100%;margin:0 0 0 53px}.request-form .form-actions{position:static;margin-left:0;margin-right:0}.request-form .form-actions .primary-btn{width:100%!important}.request-form .signature-grid{grid-template-columns:1fr}}
+
+
+/* RRHH.02 · formulario operativo del capataz, inspirado en el formato institucional */
+.request-form-card{max-width:1040px}
+.request-form-card .form-card-heading{align-items:flex-start;padding-bottom:18px;border-bottom:1px solid #e7ede8}
+.request-form-card .form-card-heading h2{margin-top:5px;font-size:23px}
+.request-form-card .request-intro{margin:18px 0 22px;background:#f4f8f3;border-color:#dce8dc}
+.request-form-card .form-section-title{display:flex;align-items:center;gap:12px;margin:22px 0 14px;padding:12px 14px;border:1px solid #e4ebe4;border-radius:10px;background:#f8faf8}
+.request-form-card .form-section-title>span{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:9px;background:#e4eee3;color:#245b46;font:800 11px Manrope,sans-serif}
+.request-form-card .form-section-title b{font:750 12px Manrope,sans-serif;color:#264536}
+.request-form-card .form-section-title small{margin-top:3px;color:#829087;font-size:10px}
+.request-form-card .form-grid{column-gap:18px;row-gap:15px}
+.request-form-card .field>label{font-size:10px;font-weight:750;letter-spacing:.15px}
+.request-form-card .field input:not([type=file]),.request-form-card .field select,.request-form-card .field textarea{min-height:41px;border-radius:8px;background:#fff}
+.request-form-card .field textarea{min-height:90px;padding:12px}
+.request-form-card .signature-grid{gap:16px}
+.request-form-card .signature-box{padding:14px;border:1px solid #e0e9e1;border-radius:11px;background:#fbfcfb}
+.request-form-card .signature-box canvas{width:100%;height:125px;border:1px dashed #c6d6c8;border-radius:8px;background:#fff;touch-action:none}
+.request-form-card .form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:18px;border-top:1px solid #e7ede8}
+@media(max-width:640px){.request-form-card .form-section-title{margin:17px 0 11px}.request-form-card .form-actions{flex-direction:column-reverse}.request-form-card .form-actions button{width:100%}}
