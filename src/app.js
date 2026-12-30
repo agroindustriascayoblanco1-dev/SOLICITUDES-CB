@@ -113,7 +113,7 @@ function renderShell(extra = '') {
           <article class="stat-card"><span class="stat-label">En revisión</span><strong>${counts.pending}</strong><small>Pendientes de decisión</small></article>
           <article class="stat-card"><span class="stat-label">Aprobadas</span><strong>${counts.approved}</strong><small>Proceso completado</small></article>
         </section>
-        <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}${p.role === 'rrhh' ? '<button id="employee-directory" class="primary-btn compact" type="button">Directorio de colaboradores</button><button id="manage-users" class="secondary-btn" type="button">Carga masiva</button><button id="admin-users" class="secondary-btn" type="button">Administrar PIN</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
+        <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}${p.role === 'rrhh' ? '<button id="hr-inbox" class="primary-btn compact" type="button">Bandeja de revisión final</button><button id="employee-directory" class="secondary-btn" type="button">Directorio de colaboradores</button><button id="manage-users" class="secondary-btn" type="button">Carga masiva</button><button id="admin-users" class="secondary-btn" type="button">Administrar PIN</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
           <div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th>${['administrador','rrhh'].includes(p.role) ? '<th>Acción</th>' : ''}</tr></thead><tbody>${currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td>${['administrador','rrhh'].includes(p.role) ? `<td><button class="secondary-btn view-request" data-id="${r.id}" type="button">Ver solicitud</button></td>` : ''}</tr>`).join('') : `<tr><td colspan="${['administrador','rrhh'].includes(p.role) ? 6 : 5}" class="empty-state">Todavía no hay solicitudes visibles para tu usuario.</td></tr>`}</tbody></table></div>
         </section>
         <footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
@@ -121,6 +121,7 @@ function renderShell(extra = '') {
     </div>`;
   document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
   document.querySelector('#refresh').addEventListener('click', loadRequests);
+  document.querySelector('#hr-inbox')?.addEventListener('click', openHrInbox);
   document.querySelectorAll('.view-request').forEach(button => button.addEventListener('click', () => currentProfile.role === 'rrhh' ? openHrRequestDetail(button.dataset.id) : openRequestDetail(button.dataset.id)));
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
   document.querySelector('#manage-users')?.addEventListener('click', openUserForm);
@@ -128,6 +129,15 @@ function renderShell(extra = '') {
   document.querySelector('#admin-users')?.addEventListener('click', openUserAdmin);
 }
 
+
+async function openHrInbox() {
+  if (currentProfile?.role !== 'rrhh') return;
+  const pending = currentRequests.filter(r => r.status === 'pendiente_rrhh');
+  const rows = pending.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b><br><small>${esc(r.employee_code)}</small></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><button class="primary-btn compact hr-open-request" data-id="${r.id}" type="button">Revisar solicitud</button></td></tr>`).join('');
+  renderShell(`<section class="table-card"><div class="table-heading"><div><span class="eyebrow">BANDEJA DE ENTRADA</span><h2>Revisión final de RR. HH.</h2><p class="muted">Solicitudes aprobadas por el administrador y pendientes de decisión final.</p></div><button id="back-hr-inbox" class="secondary-btn" type="button">← Volver</button></div><div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Acción</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty-state">No hay solicitudes pendientes de revisión final.</td></tr>'}</tbody></table></div></section>`);
+  document.querySelector('#back-hr-inbox').addEventListener('click', () => renderShell());
+  document.querySelectorAll('.hr-open-request').forEach(b => b.addEventListener('click', () => openHrRequestDetail(b.dataset.id)));
+}
 
 async function openHrRequestDetail(requestId) {
   if (currentProfile?.role !== 'rrhh') return;
