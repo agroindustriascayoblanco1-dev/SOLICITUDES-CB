@@ -79,7 +79,7 @@ async function loadProfile() {
 
 async function loadRequests() {
   const { data, error } = await supabase.from('permit_requests')
-    .select('id, request_number, employee_code, employee_name_snapshot, leave_type, reason, start_date, end_date, start_time, end_time, is_full_day, status, created_at, administrator_id, created_by, employee_signature, foreman_signature, administrator_notes')
+    .select('id, request_number, employee_code, employee_name_snapshot, leave_type, reason, start_date, end_date, start_time, end_time, is_full_day, status, created_at, administrator_id, created_by, employee_signature, foreman_signature, administrator_notes, administrator_decision_at, hr_notes, hr_decision_at')
     .order('created_at', { ascending: false }).limit(100);
   if (error) {
     renderShell('<div class="notice error">No se pudieron cargar las solicitudes. Revisa la conexión o los permisos de tu perfil.</div>');
@@ -114,20 +114,44 @@ function renderShell(extra = '') {
           <article class="stat-card"><span class="stat-label">Aprobadas</span><strong>${counts.approved}</strong><small>Proceso completado</small></article>
         </section>
         <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}${p.role === 'rrhh' ? '<button id="employee-directory" class="primary-btn compact" type="button">Directorio de colaboradores</button><button id="manage-users" class="secondary-btn" type="button">Carga masiva</button><button id="admin-users" class="secondary-btn" type="button">Administrar PIN</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
-          <div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th>${p.role === 'administrador' ? '<th>Acción</th>' : ''}</tr></thead><tbody>${currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td>${p.role === 'administrador' ? `<td><button class="secondary-btn view-request" data-id="${r.id}" type="button">Ver solicitud</button></td>` : ''}</tr>`).join('') : `<tr><td colspan="${p.role === 'administrador' ? 6 : 5}" class="empty-state">Todavía no hay solicitudes visibles para tu usuario.</td></tr>`}</tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th>${['administrador','rrhh'].includes(p.role) ? '<th>Acción</th>' : ''}</tr></thead><tbody>${currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td>${['administrador','rrhh'].includes(p.role) ? `<td><button class="secondary-btn view-request" data-id="${r.id}" type="button">Ver solicitud</button></td>` : ''}</tr>`).join('') : `<tr><td colspan="${['administrador','rrhh'].includes(p.role) ? 6 : 5}" class="empty-state">Todavía no hay solicitudes visibles para tu usuario.</td></tr>`}</tbody></table></div>
         </section>
         <footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
       </main>
     </div>`;
   document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
   document.querySelector('#refresh').addEventListener('click', loadRequests);
-  document.querySelectorAll('.view-request').forEach(button => button.addEventListener('click', () => openRequestDetail(button.dataset.id)));
+  document.querySelectorAll('.view-request').forEach(button => button.addEventListener('click', () => currentProfile.role === 'rrhh' ? openHrRequestDetail(button.dataset.id) : openRequestDetail(button.dataset.id)));
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
   document.querySelector('#manage-users')?.addEventListener('click', openUserForm);
   document.querySelector('#employee-directory')?.addEventListener('click', openEmployeeDirectory);
   document.querySelector('#admin-users')?.addEventListener('click', openUserAdmin);
 }
 
+
+async function openHrRequestDetail(requestId) {
+  if (currentProfile?.role !== 'rrhh') return;
+  const request = currentRequests.find(r => r.id === requestId);
+  if (!request) return;
+  const pending = request.status === 'pendiente_rrhh';
+  const detail = `<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">REVISIÓN FINAL · RECURSOS HUMANOS</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">Verifica la solicitud y la decisión del administrador.</p></div><button id="back-hr-list" class="secondary-btn" type="button">← Volver</button></div><div class="stats-grid"><article class="stat-card"><span class="stat-label">Colaborador</span><strong style="font-size:17px">${esc(request.employee_name_snapshot)}</strong><small>${esc(request.employee_code)}</small></article><article class="stat-card"><span class="stat-label">Tipo</span><strong style="font-size:17px">${esc(request.leave_type)}</strong><small>${statusNames[request.status] || esc(request.status)}</small></article><article class="stat-card"><span class="stat-label">Periodo</span><strong style="font-size:17px">${dateFmt(request.start_date)}</strong><small>Hasta ${dateFmt(request.end_date)}</small></article></div><div class="notice"><b>Motivo:</b><br>${esc(request.reason)}</div><div class="notice"><b>Horario:</b> ${request.is_full_day ? 'Día completo' : esc(request.start_time) + ' a ' + esc(request.end_time)}</div><div class="notice"><b>Observaciones del administrador:</b><br>${esc(request.administrator_notes || 'Sin observaciones')}</div><div class="signature-grid"><div class="signature-box"><b>Firma del colaborador</b><img alt="Firma del colaborador" src="${request.employee_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div><div class="signature-box"><b>Firma del capataz</b><img alt="Firma del capataz" src="${request.foreman_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div></div>${pending ? '<div class="field"><label for="hr-notes">Observaciones de RR. HH. (opcional)</label><textarea id="hr-notes" rows="3" maxlength="1000" placeholder="Observaciones o motivo del rechazo…"></textarea></div><div class="form-actions"><button id="hr-reject" class="secondary-btn" type="button">Rechazar solicitud</button><button id="hr-approve" class="primary-btn" type="button">Aprobación final →</button></div>' : '<div class="notice">Decisión final de RR. HH.: ' + esc(request.hr_notes || 'Sin observaciones') + '</div>'}<div class="form-actions"><button id="print-request" class="secondary-btn" type="button">Imprimir / Guardar PDF</button></div><div id="hr-decision-message" class="form-message" role="status"></div></section>`;
+  renderShell(detail);
+  document.querySelector('#back-hr-list').addEventListener('click', () => renderShell());
+  document.querySelector('#print-request').addEventListener('click', () => { const w=window.open('', '_blank', 'width=900,height=750'); if(!w){alert('Permite las ventanas emergentes para imprimir o guardar en PDF.');return;} const content=document.querySelector('.main-content .form-card').innerHTML; w.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Solicitud CB</title><style>body{font-family:Arial,sans-serif;color:#173d35;padding:28px}.form-actions,#back-hr-list{display:none!important}.form-card{max-width:850px;margin:auto}img{max-width:100%}</style></head><body><h1>Agroindustrias Cayo Blanco · Solicitud CB</h1>'+content+'</body></html>');w.document.close();w.focus();w.print(); });
+  if (!pending) return;
+  const decide = async approved => {
+    const notes=document.querySelector('#hr-notes').value.trim();
+    if(!approved&&!notes&&!confirm('¿Rechazar la solicitud sin observaciones?'))return;
+    if(approved&&!confirm('¿Confirmar la aprobación final de esta solicitud?'))return;
+    const buttons=['#hr-approve','#hr-reject'].map(x=>document.querySelector(x));buttons.forEach(b=>b.disabled=true);
+    const patch={status:approved?'aprobada':'rechazada_rrhh',hr_decision_by:currentProfile.user_id,hr_decision_at:new Date().toISOString(),hr_notes:notes||null};
+    const {error}=await supabase.from('permit_requests').update(patch).eq('id',request.id).eq('status','pendiente_rrhh');
+    if(error){const el=document.querySelector('#hr-decision-message');el.textContent='No se pudo guardar la decisión final: '+error.message;el.classList.add('visible');buttons.forEach(b=>b.disabled=false);return;}
+    await loadRequests();
+  };
+  document.querySelector('#hr-approve').addEventListener('click',()=>decide(true));
+  document.querySelector('#hr-reject').addEventListener('click',()=>decide(false));
+}
 
 async function openRequestDetail(requestId) {
   if (currentProfile?.role !== 'administrador') return;
