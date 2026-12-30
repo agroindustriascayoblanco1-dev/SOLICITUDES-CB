@@ -127,53 +127,48 @@ function renderShell(extra = '') {
 function openUserForm() {
   renderShell(`
     <section class="form-card">
-      <div class="form-card-heading"><div><span class="eyebrow">ADMINISTRACIÓN DE ACCESOS</span><h2>Crear usuario</h2><p class="muted">Usa el mismo código de empleado. El PIN será individual y tendrá 8 dígitos.</p></div><button id="back-dashboard" class="secondary-btn" type="button">← Volver</button></div>
-      <form id="user-form" class="request-form">
-        <div class="form-grid">
-          <div class="field"><label for="user-code">Código de empleado *</label><input id="user-code" name="employeeCode" maxlength="16" autocomplete="off" required /></div>
-          <div class="field"><label for="user-name">Nombre completo *</label><input id="user-name" name="fullName" maxlength="160" required /></div>
-          <div class="field"><label for="user-role">Rol *</label><select id="user-role" name="role" required><option value="capataz">Capataz</option><option value="administrador">Administrador</option><option value="rrhh">Recursos Humanos</option></select></div>
-          <div class="field"><label for="user-pin">PIN inicial (8 dígitos) *</label><div class="pin-row"><input id="user-pin" name="pin" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="new-password" required /><button id="generate-pin" type="button" class="secondary-btn">Generar PIN</button></div></div>
-        </div>
-        <div class="notice warning">Entrega el PIN directamente al usuario por un canal privado. No lo compartas en grupos.</div>
-        <div id="user-message" class="form-message" role="alert"></div>
-        <div class="form-actions"><button id="cancel-user" type="button" class="secondary-btn">Cancelar</button><button id="create-user" type="submit" class="primary-btn">Crear acceso →</button></div>
-      </form>
+      <div class="form-card-heading"><div><span class="eyebrow">ADMINISTRACIÓN DE ACCESOS</span><h2>Carga masiva de usuarios</h2><p class="muted">Sube un CSV exportado desde Excel para crear varios accesos.</p></div><button id="back-dashboard" class="secondary-btn" type="button">← Volver</button></div>
+      <div class="notice warning">Columnas requeridas: Código, Nombre completo y Rol. Roles: Capataz, Administrador o RRHH. Se generará un PIN aleatorio de 8 dígitos por usuario nuevo.</div>
+      <div class="form-card" style="margin-top:16px"><h3>Seleccionar archivo CSV</h3><p class="muted">En Excel: Archivo → Guardar como → CSV UTF-8. Encabezados: codigo,nombre,rol.</p><input id="bulk-file" type="file" accept=".csv,text/csv" /><div id="bulk-preview" class="muted" style="margin-top:12px">Aún no has seleccionado un archivo.</div><div id="bulk-message" class="form-message" role="status"></div><div class="form-actions"><button id="cancel-bulk" type="button" class="secondary-btn">Cancelar</button><button id="upload-bulk" type="button" class="primary-btn" disabled>Crear usuarios →</button></div></div><div id="bulk-results"></div>
     </section>`);
   document.querySelector('#back-dashboard').addEventListener('click', () => renderShell());
-  document.querySelector('#cancel-user').addEventListener('click', () => renderShell());
-  document.querySelector('#generate-pin').addEventListener('click', () => {
-    const bytes = crypto.getRandomValues(new Uint32Array(1));
-    document.querySelector('#user-pin').value = String(10000000 + (bytes[0] % 90000000));
+  document.querySelector('#cancel-bulk').addEventListener('click', () => renderShell());
+  let parsedUsers = [];
+  document.querySelector('#bulk-file').addEventListener('change', async event => {
+    parsedUsers = []; document.querySelector('#upload-bulk').disabled = true;
+    const file = event.target.files?.[0]; if (!file) return;
+    const raw = (await file.text()).replace(/^\\uFEFF/, '');
+    const rows = raw.split(/\\r?\\n/).filter(x => x.trim()).map(line => line.split(/[;,\\t]/).map(cell => cell.trim().replace(/^"|"$/g, '')));
+    if (rows.length < 2) { document.querySelector('#bulk-preview').textContent = 'El archivo no contiene usuarios.'; return; }
+    const headers = rows.shift().map(v => v.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''));
+    const col = aliases => headers.findIndex(h => aliases.includes(h));
+    const ci=col(['codigo','codigo de empleado','employee_code']), ni=col(['nombre','nombre completo','full_name']), ri=col(['rol','categoria','role']);
+    if ([ci,ni,ri].some(x => x < 0)) { document.querySelector('#bulk-preview').textContent = 'Encabezados no reconocidos. Usa codigo,nombre,rol.'; return; }
+    const roles={capataz:'capataz',administrador:'administrador',rrhh:'rrhh','recursos humanos':'rrhh'}, seen=new Set();
+    for (const row of rows) {
+      const employeeCode=String(row[ci]||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+      const fullName=String(row[ni]||'').trim(), role=roles[String(row[ri]||'').trim().toLowerCase()];
+      if (!/^[A-Z0-9]{6,16}$/.test(employeeCode)||fullName.length<3||!role||seen.has(employeeCode)) continue;
+      seen.add(employeeCode);
+      const pin=String(10000000+(crypto.getRandomValues(new Uint32Array(1))[0]%90000000));
+      parsedUsers.push({employeeCode,fullName,role,pin});
+    }
+    document.querySelector('#bulk-preview').textContent=parsedUsers.length+' usuarios válidos listos para procesar.';
+    document.querySelector('#upload-bulk').disabled=!parsedUsers.length;
   });
-  document.querySelector('#user-form').addEventListener('submit', async event => {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const button = document.querySelector('#create-user');
-    const message = document.querySelector('#user-message');
-    const payload = {
-      employeeCode: String(form.get('employeeCode') || '').trim().toUpperCase(),
-      fullName: String(form.get('fullName') || '').trim(),
-      role: String(form.get('role') || ''),
-      pin: String(form.get('pin') || '')
-    };
-    if (!/^[A-Z0-9]{6,16}$/.test(payload.employeeCode) || payload.fullName.length < 3 || !/^\d{8}$/.test(payload.pin)) {
-      message.textContent = 'Verifica el código, nombre y PIN de 8 dígitos.';
-      message.classList.add('visible');
-      return;
-    }
-    button.disabled = true; button.textContent = 'Creando…';
-    const { data, error } = await supabase.functions.invoke('permit-user-provision', { body: payload });
-    if (error || !data?.ok) {
-      message.textContent = data?.error || 'No se pudo crear el acceso. Inténtalo nuevamente.';
-      message.classList.add('visible');
-      button.disabled = false; button.textContent = 'Crear acceso →';
-      return;
-    }
-    message.textContent = `Acceso creado para ${data.fullName} (${data.employeeCode}). Entrega el PIN de forma privada.`;
-    message.classList.add('visible');
-    event.currentTarget.reset();
-    button.disabled = false; button.textContent = 'Crear acceso →';
+  document.querySelector('#upload-bulk').addEventListener('click', async () => {
+    if (!parsedUsers.length) return;
+    const button=document.querySelector('#upload-bulk'), msg=document.querySelector('#bulk-message');
+    button.disabled=true; button.textContent='Creando accesos…'; msg.textContent='Procesando usuarios. No cierres esta ventana.'; msg.classList.add('visible');
+    const {data,error}=await supabase.functions.invoke('permit-user-provision',{body:{action:'bulk_create',users:parsedUsers}});
+    if(error||!data?.ok){msg.textContent=data?.error||'No se pudo completar la carga.';button.disabled=false;button.textContent='Reintentar →';return;}
+    const created=data.created||[], skipped=data.skipped||[];
+    document.querySelector('#bulk-results').innerHTML=`<div class="notice success"><b>Proceso finalizado.</b> Creados: ${created.length}. Omitidos o con error: ${skipped.length}.</div>${created.length?`<div class="table-card"><h3>Credenciales generadas — guardar ahora</h3><p class="muted">Entrega cada PIN individualmente por un canal privado.</p><div class="table-wrap"><table><thead><tr><th>Código</th><th>Nombre</th><th>Rol</th><th>PIN</th></tr></thead><tbody>${created.map(u=>`<tr><td>${esc(u.employeeCode)}</td><td>${esc(u.fullName)}</td><td>${esc(roleNames[u.role]||u.role)}</td><td><b>${esc(u.pin)}</b></td></tr>`).join('')}</tbody></table></div><button id="download-pins" class="secondary-btn" type="button">Descargar credenciales CSV</button></div>`:''}${skipped.length?`<div class="notice warning"><b>Omitidos / errores:</b><ul>${skipped.map(u=>`<li>${esc(u.employeeCode)} — ${esc(u.reason)}</li>`).join('')}</ul></div>`:''}`;
+    if(created.length) document.querySelector('#download-pins').addEventListener('click',()=>{
+      const csv=['codigo,nombre,rol,pin_temporal',...created.map(u=>[u.employeeCode,u.fullName,u.role,u.pin].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(','))].join('\\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='credenciales-solicitudes-cb.csv';link.click();URL.revokeObjectURL(url);
+    });
+    msg.textContent='Carga completada. Guarda las credenciales antes de salir.';button.textContent='Carga completada';
   });
 }
 
