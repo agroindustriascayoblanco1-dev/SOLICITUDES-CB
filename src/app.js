@@ -163,7 +163,7 @@ function openUserForm() {
   renderShell(`
     <section class="form-card">
       <div class="form-card-heading"><div><span class="eyebrow">ADMINISTRACIÓN DE ACCESOS</span><h2>Carga masiva de usuarios</h2><p class="muted">Sube un CSV exportado desde Excel para crear varios accesos.</p></div><button id="back-dashboard" class="secondary-btn" type="button">← Volver</button></div>
-      <div class="notice warning">Columnas requeridas: Código, Nombre completo y Rol. Roles: Capataz, Administrador o RRHH. Se generará un PIN aleatorio de 8 dígitos por usuario nuevo.</div>
+      <div class="notice warning">Columnas requeridas: codigo,nombre,rol,pin. Roles: Capataz, Administrador o RRHH. Cada PIN debe tener exactamente 8 dígitos.</div>
       <div class="form-card" style="margin-top:16px"><h3>Seleccionar archivo CSV</h3><p class="muted">En Excel: Archivo → Guardar como → CSV UTF-8. Encabezados: codigo,nombre,rol.</p><input id="bulk-file" type="file" accept=".csv,text/csv" /><div id="bulk-preview" class="muted" style="margin-top:12px">Aún no has seleccionado un archivo.</div><div id="bulk-message" class="form-message" role="status"></div><div class="form-actions"><button id="cancel-bulk" type="button" class="secondary-btn">Cancelar</button><button id="upload-bulk" type="button" class="primary-btn" disabled>Crear usuarios →</button></div></div><div id="bulk-results"></div>
     </section>`);
   document.querySelector('#back-dashboard').addEventListener('click', () => renderShell());
@@ -194,18 +194,17 @@ function openUserForm() {
     const headers = parseLine(lines.shift()).map(v => v.replace(/^\uFEFF/, '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim());
     const rows = lines.map(parseLine);
     const col = aliases => headers.findIndex(h => aliases.includes(h));
-    const ci=col(['codigo','codigo de empleado','employee_code']), ni=col(['nombre','nombre completo','full_name']), ri=col(['rol','categoria','role']);
-    if ([ci,ni,ri].some(x => x < 0)) {
-      document.querySelector('#bulk-preview').textContent = 'No se reconocieron las columnas. Se detectó: ' + headers.join(', ') + '. Se requieren codigo,nombre,rol.';
+    const ci=col(['codigo','codigo de empleado','employee_code']), ni=col(['nombre','nombre completo','full_name']), ri=col(['rol','categoria','role']), pi=col(['pin']);
+    if ([ci,ni,ri,pi].some(x => x < 0)) {
+      document.querySelector('#bulk-preview').textContent = 'No se reconocieron las columnas. Se detectó: ' + headers.join(', ') + '. Se requieren codigo,nombre,rol,pin.';
       return;
     }
     const roles={capataz:'capataz',administrador:'administrador',rrhh:'rrhh','recursos humanos':'rrhh'}, seen=new Set();
     for (const row of rows) {
       const employeeCode=String(row[ci]||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
-      const fullName=String(row[ni]||'').trim(), role=roles[String(row[ri]||'').trim().toLowerCase()];
-      if (!/^[A-Z0-9]{6,16}$/.test(employeeCode)||fullName.length<3||!role||seen.has(employeeCode)) continue;
+      const fullName=String(row[ni]||'').trim(), role=roles[String(row[ri]||'').trim().toLowerCase()], pin=String(row[pi]||'').trim();
+      if (!/^[A-Z0-9]{6,16}$/.test(employeeCode)||fullName.length<3||!role||!/^[0-9]{8}$/.test(pin)||seen.has(employeeCode)) continue;
       seen.add(employeeCode);
-      const pin=String(10000000+(crypto.getRandomValues(new Uint32Array(1))[0]%90000000));
       parsedUsers.push({employeeCode,fullName,role,pin});
     }
     document.querySelector('#bulk-preview').textContent=parsedUsers.length+' usuarios válidos listos para procesar.';
