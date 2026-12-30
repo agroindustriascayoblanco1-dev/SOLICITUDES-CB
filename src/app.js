@@ -486,66 +486,84 @@ function openUserForm() {
   });
 }
 
-async function openRequestForm() {
+async async function openRequestForm() {
   const [employeeResult, adminResult] = await Promise.all([
     supabase.from('employee_directory').select('employee_code, display_name, department, job_title').eq('is_active', true).order('display_name').limit(2000),
     supabase.from('permit_profiles').select('user_id, full_name').eq('role', 'administrador').eq('is_active', true).order('full_name')
   ]);
   employees = employeeResult.data ?? [];
   administrators = adminResult.data ?? [];
-  const employeeOptions = employees.map(e => `<option value="${esc(e.employee_code)}">${esc(e.display_name)} · ${esc(e.department || 'Sin departamento')}</option>`).join('');
+  const employeeOptions = employees.map(e => `<option value="${esc(e.employee_code)}" data-search="${esc((e.display_name+' '+e.employee_code+' '+(e.department||'')+' '+(e.job_title||'')).toLowerCase())}">${esc(e.display_name)} · ${esc(e.employee_code)} · ${esc(e.department || 'Sin finca')}</option>`).join('');
   const adminOptions = administrators.map(a => `<option value="${esc(a.user_id)}">${esc(a.full_name)}</option>`).join('');
+  const supervisors = ['Oscar Dominguez','Cáterin Raudales','Miguel Mejia','Víctor Cuellar','Elgar Avila','Marco Garcia','Tirsa Paz','Oscar Castillo','Jorge Montoya','Isaac Torres','Misael Zelaya','Darwin Velsquez'];
   renderShell(`
-    <section class="form-card">
-      <div class="form-card-heading"><div><span class="eyebrow">NUEVO REGISTRO</span><h2>Solicitud de permiso</h2><p class="muted">Completa la información y recoge las dos firmas para enviar a revisión.</p></div><button id="back-dashboard" class="secondary-btn" type="button">← Volver</button></div>
-      ${!employees.length ? '<div class="notice warning">El directorio de colaboradores todavía no tiene registros activos o no está disponible para este perfil. RR. HH. debe cargar el directorio antes de registrar solicitudes.</div>' : ''}
-      ${!administrators.length ? '<div class="notice warning">No hay administradores activos configurados en Solicitudes CB. RR. HH. debe habilitar al menos uno antes de enviar solicitudes.</div>' : ''}
+    <section class="form-card request-form-card">
+      <div class="form-card-heading"><div><span class="eyebrow">RR. HH. · FORMULARIO DE SOLICITUD</span><h2>Solicitud de permiso</h2><p class="muted">Completa cada apartado. Los datos del colaborador se cargarán desde el directorio.</p></div><button id="back-dashboard" class="secondary-btn" type="button">← Volver</button></div>
+      ${!employees.length ? '<div class="notice warning">El directorio de colaboradores no tiene registros activos o no está disponible. RR. HH. debe cargarlo antes de registrar solicitudes.</div>' : ''}
+      ${!administrators.length ? '<div class="notice warning">No hay administradores activos configurados. RR. HH. debe habilitar al menos uno antes de enviar solicitudes.</div>' : ''}
       <form id="request-form" class="request-form">
-        <div class="form-section-title"><span>01</span><div><b>Información del colaborador</b><small>Selecciona a la persona para quien se registra el permiso.</small></div></div>
+        <div class="request-intro"><span>📝</span><div><b>Formulario RRHH.02</b><small>Solicitud de permiso · Agroindustrias Cayo Blanco</small></div><span class="required-note">* Campos obligatorios</span></div>
+        <div class="form-section-title"><span>01</span><div><b>Información básica</b><small>Busca y selecciona al colaborador que solicita el permiso.</small></div></div>
         <div class="form-grid">
-          <div class="field full"><label for="employee">Colaborador *</label><select id="employee" name="employee" required ${!employees.length ? 'disabled' : ''}><option value="">Seleccionar colaborador…</option>${employeeOptions}</select></div>
-          <div class="field"><label for="department">Departamento / finca</label><input id="department" type="text" readonly placeholder="Se completa al seleccionar" /></div>
-          <div class="field"><label for="employee-phone">Teléfono del colaborador *</label><input id="employee-phone" name="employee_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ej. 9876-5432" pattern="(?:\\+?504)?[0-9\s-]{8,14}" maxlength="16" required /><small>Se utilizará únicamente para contactar al colaborador sobre esta solicitud.</small></div>
-          <div class="field"><label for="job-title">Puesto</label><input id="job-title" type="text" readonly placeholder="Se completa al seleccionar" /></div>
+          <div class="field full"><label for="employee-search">🔎 Buscar colaborador</label><input id="employee-search" type="search" placeholder="Escribe nombre, código, finca o puesto…" autocomplete="off" ${!employees.length?'disabled':''}><small>Escribe para filtrar el directorio y luego selecciona al colaborador.</small></div>
+          <div class="field full"><label for="employee">Nombre del colaborador *</label><select id="employee" name="employee" required ${!employees.length?'disabled':''}><option value="">Selecciona un colaborador…</option>${employeeOptions}</select></div>
+          <div class="field"><label for="job-title">Puesto</label><input id="job-title" type="text" readonly placeholder="Se completa automáticamente"></div>
+          <div class="field"><label for="department">Finca / departamento</label><input id="department" type="text" readonly placeholder="Se completa automáticamente"></div>
+          <div class="field"><label for="foreman-name">Nombre del capataz</label><input id="foreman-name" type="text" value="${esc(currentProfile.full_name||'')}" readonly></div>
+          <div class="field"><label for="administrator">Administrador responsable *</label><select id="administrator" name="administrator" required ${!administrators.length?'disabled':''}><option value="">Seleccionar administrador…</option>${adminOptions}</select></div>
+          <div class="field"><label for="supervisor">Nombre de su jefe inmediato *</label><select id="supervisor" name="supervisor" required><option value="">Seleccionar jefe inmediato…</option>${supervisors.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div>
+          <div class="field"><label for="employee-phone">Número de teléfono *</label><input id="employee-phone" name="employee_phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ej. 9876-5432" pattern="(?:\\+?504)?[0-9\\s-]{8,14}" maxlength="16" required><small>Se utilizará para comunicar la decisión de la solicitud.</small></div>
         </div>
-        <div class="form-section-title"><span>02</span><div><b>Detalle del permiso</b><small>Indica el tipo, motivo y periodo solicitado.</small></div></div>
+        <div class="form-section-title"><span>02</span><div><b>Motivo y detalle del permiso</b><small>Selecciona la razón y explica claramente la solicitud.</small></div></div>
         <div class="form-grid">
-          <div class="field"><label for="leave-type">Tipo de permiso *</label><select id="leave-type" name="leave_type" required><option value="">Seleccionar tipo…</option><option>Personal</option><option>Médico</option><option>Vacaciones</option><option>Otro</option></select></div>
-          <div class="field"><label for="administrator">Administrador responsable *</label><select id="administrator" name="administrator" required ${!administrators.length ? 'disabled' : ''}><option value="">Seleccionar administrador…</option>${adminOptions}</select></div>
-          <div class="field"><label for="start-date">Fecha de inicio *</label><input id="start-date" name="start_date" type="date" required /></div>
-          <div class="field"><label for="end-date">Fecha final *</label><input id="end-date" name="end_date" type="date" required /></div>
-          <div class="field full"><label for="reason">Motivo / descripción *</label><textarea id="reason" name="reason" rows="3" minlength="5" maxlength="1000" placeholder="Describe brevemente el motivo de la solicitud…" required></textarea></div>
-          <div class="field full time-toggle"><label><input id="full-day" type="checkbox" checked /> Solicitud por día completo</label></div>
-          <div class="field time-field"><label for="start-time">Hora de inicio</label><input id="start-time" name="start_time" type="time" disabled /></div>
-          <div class="field time-field"><label for="end-time">Hora final</label><input id="end-time" name="end_time" type="time" disabled /></div>
+          <div class="field full"><label for="leave-type">¿Cuál es la razón de su permiso? *</label><select id="leave-type" name="leave_type" required><option value="">Seleccionar motivo…</option><option>Asuntos personales</option><option>Vacaciones</option><option>Salida por trámites de la empresa (retiro de tarjeta de débito, antecedentes, afiliación al IHSS)</option><option>Emergencia familiar</option><option>Día compensatorio</option><option>Cita médica</option><option>Pase de salida por tiempo compensatorio</option><option>Pase de salida por asuntos personales</option><option>Baja producción en campo</option></select></div>
+          <div class="field full"><label for="reason">Detalle muy bien la razón del permiso *</label><textarea id="reason" name="reason" rows="4" minlength="5" maxlength="1500" placeholder="Describe el motivo de tu solicitud con el mayor detalle posible…" required></textarea></div>
+          <div class="field full" id="medical-attachment-field" hidden><label for="medical-attachment">📎 Adjuntar foto o PDF de la cita médica</label><input id="medical-attachment" type="file" accept="image/*,.pdf,application/pdf"><small>Adjunto opcional. Formatos: imagen o PDF. Tamaño máximo: 2 MB.</small></div>
         </div>
-        <div class="form-section-title"><span>03</span><div><b>Firmas de conformidad</b><small>Ambas personas deben firmar en el recuadro correspondiente.</small></div></div>
+        <div class="form-section-title"><span>03</span><div><b>Duración y fechas</b><small>Indica los días u horas que necesitas y el periodo solicitado.</small></div></div>
+        <div class="form-grid">
+          <div class="field"><label for="permission-days">Cantidad de días solicitados *</label><input id="permission-days" name="permission_days" type="number" min="0" max="30" step="0.5" value="0" required><small>Si no es un día completo, indica 0.</small></div>
+          <div class="field"><label for="permission-hours">Cantidad de horas *</label><input id="permission-hours" name="permission_hours" type="number" min="0" max="8" step="0.5" value="0" required><small>Para tiempo compensatorio o pase de salida. Si no aplica, indica 0.</small></div>
+          <div class="field"><label for="departure-time">Hora de salida</label><input id="departure-time" name="departure_time" type="time"><small>Completa si solicitas tiempo compensatorio o pase de salida.</small></div>
+          <div class="field"><label for="start-date">Fecha de inicio *</label><input id="start-date" name="start_date" type="date" required></div>
+          <div class="field"><label for="end-date">Fecha final *</label><input id="end-date" name="end_date" type="date" required></div>
+        </div>
+        <div class="form-section-title"><span>04</span><div><b>Medio de contacto durante la ausencia</b><small>¿Cómo podemos comunicarnos contigo en caso de urgencia?</small></div></div>
+        <div class="form-grid">
+          <div class="field full"><label for="contact-method">Método preferido de comunicación *</label><select id="contact-method" name="contact_method" required><option value="">Seleccionar método…</option><option>Llamada normal</option><option>Mensaje de texto normal</option><option>Llamada por WhatsApp</option><option>Mensaje por WhatsApp</option><option>Otros</option></select></div>
+          <div class="field full" id="contact-other-field" hidden><label for="contact-other">Especifique otro medio de contacto *</label><input id="contact-other" name="contact_other" type="text" maxlength="120" placeholder="Indica cómo podemos contactarte"></div>
+        </div>
+        <div class="form-section-title"><span>05</span><div><b>Firmas de conformidad</b><small>El colaborador y el capataz deben firmar para confirmar la solicitud.</small></div></div>
         <div class="signature-grid">
-          <div class="signature-box"><div class="signature-head"><b>Firma del colaborador</b><button type="button" class="clear-sign" data-clear="employee-signature">Limpiar</button></div><canvas id="employee-signature" width="720" height="190" aria-label="Firma del colaborador"></canvas><small>Firma realizada por el colaborador en este dispositivo.</small></div>
-          <div class="signature-box"><div class="signature-head"><b>Firma del capataz</b><button type="button" class="clear-sign" data-clear="foreman-signature">Limpiar</button></div><canvas id="foreman-signature" width="720" height="190" aria-label="Firma del capataz"></canvas><small>Firma realizada por el capataz responsable del registro.</small></div>
+          <div class="signature-box"><div class="signature-head"><b>✍️ Firma del colaborador *</b><button type="button" class="clear-sign" data-clear="employee-signature">Limpiar</button></div><canvas id="employee-signature" width="720" height="190" aria-label="Firma del colaborador"></canvas><small>Firma en el recuadro para confirmar que la información es correcta.</small></div>
+          <div class="signature-box"><div class="signature-head"><b>✍️ Firma del capataz *</b><button type="button" class="clear-sign" data-clear="foreman-signature">Limpiar</button></div><canvas id="foreman-signature" width="720" height="190" aria-label="Firma del capataz"></canvas><small>Firma del capataz a cargo de la solicitud.</small></div>
         </div>
         <div id="request-message" class="form-message" role="alert"></div>
-        <div class="form-actions"><button id="cancel-request" type="button" class="secondary-btn">Cancelar</button><button id="submit-request" type="submit" class="primary-btn" ${!employees.length || !administrators.length ? 'disabled' : ''}>Enviar a administrador <span>→</span></button></div>
+        <div class="form-actions"><button id="cancel-request" type="button" class="secondary-btn">Cancelar</button><button id="submit-request" type="submit" class="primary-btn" ${!employees.length||!administrators.length?'disabled':''}>Enviar a administrador →</button></div>
       </form>
     </section>`);
-  document.querySelector('#back-dashboard').addEventListener('click', () => renderShell());
-  document.querySelector('#cancel-request').addEventListener('click', () => renderShell());
-  const employeeSelect = document.querySelector('#employee');
-  employeeSelect.addEventListener('change', () => {
-    const e = employees.find(item => item.employee_code === employeeSelect.value);
-    document.querySelector('#department').value = e?.department || '';
-    document.querySelector('#job-title').value = e?.job_title || '';
+  document.querySelector('#back-dashboard').addEventListener('click',()=>renderShell());
+  document.querySelector('#cancel-request').addEventListener('click',()=>renderShell());
+  const employeeSelect=document.querySelector('#employee'), search=document.querySelector('#employee-search');
+  search.addEventListener('input',()=>{
+    const term=search.value.trim().toLowerCase();
+    const matches=employees.filter(e=>(e.display_name+' '+e.employee_code+' '+(e.department||'')+' '+(e.job_title||'')).toLowerCase().includes(term));
+    employeeSelect.innerHTML='<option value="">'+(term?'Selecciona entre '+matches.length+' coincidencias…':'Selecciona un colaborador…')+'</option>'+matches.map(e=>`<option value="${esc(e.employee_code)}">${esc(e.display_name)} · ${esc(e.employee_code)} · ${esc(e.department||'Sin finca')}</option>`).join('');
+    if(!matches.length&&term) employeeSelect.innerHTML='<option value="">No se encontraron colaboradores</option>';
   });
-  const fullDay = document.querySelector('#full-day');
-  fullDay.addEventListener('change', () => {
-    document.querySelectorAll('.time-field input').forEach(input => { input.disabled = fullDay.checked; input.required = !fullDay.checked; });
+  employeeSelect.addEventListener('change',()=>{
+    const e=employees.find(item=>item.employee_code===employeeSelect.value);
+    document.querySelector('#department').value=e?.department||'';
+    document.querySelector('#job-title').value=e?.job_title||'';
+    if(e) search.value=e.display_name+' · '+e.employee_code;
   });
-  document.querySelectorAll('.clear-sign').forEach(button => button.addEventListener('click', () => signaturePads[button.dataset.clear]?.clear()));
-  const signaturePads = {
-    'employee-signature': createSignaturePad(document.querySelector('#employee-signature')),
-    'foreman-signature': createSignaturePad(document.querySelector('#foreman-signature'))
-  };
-  document.querySelector('#request-form').addEventListener('submit', event => submitRequest(event, signaturePads));
+  const reasonSelect=document.querySelector('#leave-type'),medicalField=document.querySelector('#medical-attachment-field');
+  reasonSelect.addEventListener('change',()=>{medicalField.hidden=reasonSelect.value!=='Cita médica';if(medicalField.hidden)document.querySelector('#medical-attachment').value='';});
+  const contact=document.querySelector('#contact-method'),otherField=document.querySelector('#contact-other-field'),otherInput=document.querySelector('#contact-other');
+  contact.addEventListener('change',()=>{otherField.hidden=contact.value!=='Otros';otherInput.required=contact.value==='Otros';if(otherField.hidden)otherInput.value='';});
+  const pads={'employee-signature':createSignaturePad(document.querySelector('#employee-signature')),'foreman-signature':createSignaturePad(document.querySelector('#foreman-signature'))};
+  document.querySelectorAll('.clear-sign').forEach(button=>button.addEventListener('click',()=>pads[button.dataset.clear]?.clear()));
+  document.querySelector('#request-form').addEventListener('submit',event=>submitRequest(event,pads));
 }
 
 function createSignaturePad(canvas) {
@@ -573,6 +591,13 @@ function createSignaturePad(canvas) {
   };
 }
 
+async function readMedicalAttachment() {
+  const file=document.querySelector('#medical-attachment')?.files?.[0];
+  if(!file)return null;
+  if(file.size>2*1024*1024)throw new Error('El adjunto médico supera 2 MB.');
+  return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('No se pudo leer el archivo adjunto.'));reader.readAsDataURL(file);});
+}
+
 async function submitRequest(event, pads) {
   event.preventDefault();
   const form = event.currentTarget;
@@ -594,11 +619,22 @@ async function submitRequest(event, pads) {
   if (!start || !end || end < start) return showError('Revisa el periodo: la fecha final no puede ser anterior a la inicial.');
   if (!fullDay && (!startTime || !endTime || endTime <= startTime)) return showError('Para permisos por horas, indica un rango horario válido.');
   if (!pads['employee-signature'].hasSignature() || !pads['foreman-signature'].hasSignature()) return showError('Se necesitan las dos firmas antes de enviar la solicitud.');
+  const medicalFile=document.querySelector('#medical-attachment')?.files?.[0];
+  if(medicalFile&&medicalFile.size>2*1024*1024)return showError('El adjunto médico no puede superar 2 MB.');
+  if(values.get('contact_method')==='Otros'&&!String(values.get('contact_other')||'').trim())return showError('Especifica el medio de contacto alternativo.');
   button.disabled = true; button.textContent = 'Enviando…';
   const payload = {
     employee_code: employee.employee_code,
     employee_name_snapshot: employee.display_name,
     employee_phone: phoneDigits.length===11 ? phoneDigits : '504'+phoneDigits,
+    foreman_name: currentProfile.full_name || null,
+    immediate_supervisor: values.get('supervisor'),
+    permission_days: Number(values.get('permission_days') || 0),
+    permission_hours: Number(values.get('permission_hours') || 0),
+    departure_time: values.get('departure_time') || null,
+    contact_method: values.get('contact_method'),
+    contact_other: values.get('contact_other') || null,
+    medical_attachment: await readMedicalAttachment(),
     created_by: currentProfile.user_id,
     administrator_id: values.get('administrator'),
     leave_type: values.get('leave_type'),
@@ -612,7 +648,9 @@ async function submitRequest(event, pads) {
     foreman_signature: pads['foreman-signature'].data(),
     status: 'pendiente_administrador'
   };
-  const { error } = await supabase.from('permit_requests').insert(payload);
+  let { error };
+  try { payload.medical_attachment=await readMedicalAttachment(); ({error}=await supabase.from('permit_requests').insert(payload)); }
+  catch(uploadError){error=uploadError;}
   if (error) {
     button.disabled = false; button.textContent = 'Enviar a administrador →';
     showError('No se pudo guardar la solicitud. Verifica los datos y permisos de acceso; si continúa, consulta con soporte.');
