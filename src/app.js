@@ -618,7 +618,7 @@ async function submitRequest(event, pads) {
   if(values.get('contact_method')==='Otros'&&!String(values.get('contact_other')||'').trim())return showError('Especifica el medio de contacto alternativo.');
   button.disabled=true;button.textContent='Enviando…';
   const payload={
-    employee_code:employee.employee_code,employee_name_snapshot:employee.display_name,
+    employee_code:employee.employee_code,employee_name_snapshot:employee.display_name,employee_department:employee.department||null,
     employee_phone:phoneDigits.length===11?phoneDigits:'504'+phoneDigits,
     foreman_name:currentProfile.full_name||null,immediate_supervisor:values.get('supervisor'),
     permission_days:days,permission_hours:hours,departure_time:values.get('departure_time')||null,
