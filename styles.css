@@ -361,3 +361,21 @@ td b{color:#263b31;font-weight:700}
 .request-form-card .signature-box canvas{width:100%;height:125px;border:1px dashed #c6d6c8;border-radius:8px;background:#fff;touch-action:none}
 .request-form-card .form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:24px;padding-top:18px;border-top:1px solid #e7ede8}
 @media(max-width:640px){.request-form-card .form-section-title{margin:17px 0 11px}.request-form-card .form-actions{flex-direction:column-reverse}.request-form-card .form-actions button{width:100%}}
+
+
+/* Seguimiento y bitácora de solicitudes */
+.audit-timeline{margin:22px 0;padding:20px 22px;border:1px solid #e3ebe4;border-radius:13px;background:#fbfdfb}
+.audit-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:17px}
+.audit-heading h3{margin:5px 0 0;color:#244536;font:800 17px Manrope,sans-serif}
+.audit-count{padding:6px 10px;border-radius:20px;background:#edf4ed;color:#42664e;font-size:10px;font-weight:700;white-space:nowrap}
+.audit-timeline ol{list-style:none;margin:0;padding:0 0 0 5px}
+.audit-timeline li{position:relative;display:flex;gap:13px;padding:0 0 18px 0}
+.audit-timeline li:last-child{padding-bottom:0}
+.audit-dot{position:relative;z-index:1;flex:0 0 11px;width:11px;height:11px;margin-top:4px;border:3px solid #dceade;border-radius:50%;background:#397454}
+.audit-timeline li:not(:last-child):before{position:absolute;top:13px;bottom:-1px;left:5px;width:1px;background:#dce6dc;content:""}
+.audit-event{display:grid;gap:5px;min-width:0}
+.audit-event>b{color:#2b4938;font-size:12px}
+.audit-event>small{color:#839087;font-size:10px}
+.audit-status{justify-self:start;padding:4px 8px;border-radius:6px;background:#edf4ed;color:#45634d;font-size:10px;font-weight:700}
+.audit-event p{margin:2px 0 0;padding:9px 11px;border-radius:8px;background:#f1f5f1;color:#59685e;font-size:11px;line-height:1.5;white-space:pre-wrap}
+@media(max-width:640px){.audit-timeline{padding:16px}.audit-heading{align-items:flex-start;flex-direction:column}}
