@@ -51,7 +51,7 @@ async function signIn(event) {
   button.disabled = true; button.textContent = 'Validando…';
   const employeeCode = String(form.get('employee_code') || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
   const pin = String(form.get('pin') || '');
-  if (!/^[A-Z0-9]{6,16}$/.test(employeeCode) || !/^\\d{8}$/.test(pin)) {
+  if (!/^[A-Z0-9]{6,16}$/.test(employeeCode) || !/^\d{8}$/.test(pin)) {
     renderLogin('Ingresa un código válido y un PIN de 8 dígitos.');
     return;
   }
@@ -157,7 +157,7 @@ function openUserForm() {
       role: String(form.get('role') || ''),
       pin: String(form.get('pin') || '')
     };
-    if (!/^[A-Z0-9]{6,16}$/.test(payload.employeeCode) || payload.fullName.length < 3 || !/^\\d{8}$/.test(payload.pin)) {
+    if (!/^[A-Z0-9]{6,16}$/.test(payload.employeeCode) || payload.fullName.length < 3 || !/^\d{8}$/.test(payload.pin)) {
       message.textContent = 'Verifica el código, nombre y PIN de 8 dígitos.';
       message.classList.add('visible');
       return;
