@@ -10,6 +10,7 @@ let currentProfile = null;
 let currentRequests = [];
 let employees = [];
 let administrators = [];
+let requestsRealtimeChannel = null;
 
 const roleNames = { capataz: 'Capataz', administrador: 'Administrador', rrhh: 'Recursos Humanos' };
 const statusNames = {
@@ -85,6 +86,7 @@ async function loadProfile() {
   }
   currentProfile = data;
   await loadRequests();
+  subscribeToAssignedRequests();
 }
 
 async function loadRequests() {
@@ -99,11 +101,19 @@ async function loadRequests() {
   renderShell();
 }
 
+function subscribeToAssignedRequests() {
+  if (currentProfile?.role !== 'administrador' || requestsRealtimeChannel) return;
+  requestsRealtimeChannel = supabase.channel('assigned-permit-requests-' + currentProfile.user_id)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'permit_requests', filter: 'administrator_id=eq.' + currentProfile.user_id }, async () => { await loadRequests(); })
+    .subscribe();
+}
+
 function renderShell(extra = '') {
   const p = currentProfile;
   const counts = {
     all: currentRequests.length,
     pending: currentRequests.filter(r => ['pendiente_administrador','pendiente_rrhh'].includes(r.status)).length,
+    adminPending: currentRequests.filter(r => r.status === 'pendiente_administrador').length,
     approved: currentRequests.filter(r => r.status === 'aprobada').length
   };
   const isHrHome = p.role === 'rrhh' && !extra;
@@ -124,6 +134,7 @@ function renderShell(extra = '') {
         <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">${p.role === 'rrhh' ? 'Selecciona el área que deseas administrar.' : 'Este es el resumen de actividad de solicitudes.'}</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
         ${isHrHome ? `<section class="hr-home-note"><span class="eyebrow">CENTRO DE TRABAJO</span><h2>Selecciona una sección del menú</h2><p>Utiliza las opciones de la izquierda para administrar los colaboradores y accesos, o para gestionar las solicitudes de permisos.</p><div class="hr-home-summary"><div><strong>${counts.all}</strong><small>Solicitudes registradas</small></div><div><strong>${counts.pending}</strong><small>En revisión</small></div><div><strong>${counts.approved}</strong><small>Aprobadas</small></div></div></section>` : (p.role === 'rrhh' ? extra : `
           ${extra}
+          ${p.role === 'administrador' && counts.adminPending ? `<section class="notice admin-pending-alert"><b>🔔 Tienes ${counts.adminPending} solicitud(es) pendiente(s) de aprobación.</b><span>Revisa tu bandeja para que Recursos Humanos pueda continuar el proceso cuando corresponda.</span></section>` : ''}
           <section class="stats-grid">
             <article class="stat-card"><span class="stat-label">Solicitudes visibles</span><strong>${counts.all}</strong><small>Según tu perfil de acceso</small></article>
             <article class="stat-card"><span class="stat-label">En revisión</span><strong>${counts.pending}</strong><small>Pendientes de decisión</small></article>
@@ -135,7 +146,7 @@ function renderShell(extra = '') {
         <footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
       </main>
     </div>`;
-  document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
+  document.querySelector('#logout').addEventListener('click', async () => { if (requestsRealtimeChannel) { await supabase.removeChannel(requestsRealtimeChannel); requestsRealtimeChannel = null; } await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
   document.querySelector('#refresh')?.addEventListener('click', loadRequests);
   document.querySelector('#hr-sidebar-admin')?.addEventListener('click', openHrAdministration);
   document.querySelector('#hr-sidebar-requests')?.addEventListener('click', openHrRequests);
@@ -161,7 +172,7 @@ function openHrAdministration() {
 
 function openHrRequests() {
   if (currentProfile?.role !== 'rrhh') return;
-  const pendingCount = currentRequests.filter(r => r.status === 'pendiente_rrhh').length;
+  const pendingCount = currentRequests.filter(r => ['pendiente_rrhh','pendiente_administrador'].includes(r.status)).length;
   const rows = currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b><br><small>${esc(r.employee_code)}</small></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td><td><button class="secondary-btn hr-view-request" data-id="${r.id}" type="button">Ver / Descargar</button></td><td>${r.employee_phone && ['aprobada','rechazada_rrhh','rechazada_administrador'].includes(r.status) ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(r.employee_phone.replace(/\\D/g,''))}?text=${encodeURIComponent('Hola '+r.employee_name_snapshot+', tu solicitud #'+r.request_number+' ha sido '+(r.status==='aprobada'?'APROBADA':'RECHAZADA')+'. Para más información, comunícate con Recursos Humanos.') }">Enviar aviso</a>` : '<span class="muted">Disponible al finalizar</span>'}</td></tr>`).join('');
   renderShell(`
     <section class="hr-section-intro"><div><span class="eyebrow">CENTRO DE CONTROL · ÁREA 02</span><h2>Solicitudes</h2><p class="muted">Revisa, aprueba o rechaza solicitudes, consulta documentos, descarga comprobantes y comunica la decisión al colaborador.</p></div><button id="hr-requests-back" class="secondary-btn" type="button">← Panel principal</button></section>
@@ -183,9 +194,9 @@ function openHrRequests() {
 
 async function openHrInbox() {
   if (currentProfile?.role !== 'rrhh') return;
-  const pending = currentRequests.filter(r => r.status === 'pendiente_rrhh');
+  const pending = currentRequests.filter(r => ['pendiente_rrhh','pendiente_administrador'].includes(r.status));
   const rows = pending.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b><br><small>${esc(r.employee_code)}</small></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><button class="primary-btn compact hr-open-request" data-id="${r.id}" type="button">Revisar solicitud</button></td></tr>`).join('');
-  renderShell(`<section class="table-card"><div class="table-heading"><div><span class="eyebrow">BANDEJA DE ENTRADA</span><h2>Revisión final de RR. HH.</h2><p class="muted">Solicitudes aprobadas por el administrador y pendientes de decisión final.</p></div><button id="back-hr-inbox" class="secondary-btn" type="button">← Volver</button></div><div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Acción</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty-state">No hay solicitudes pendientes de revisión final.</td></tr>'}</tbody></table></div></section>`);
+  renderShell(`<section class="table-card"><div class="table-heading"><div><span class="eyebrow">BANDEJA DE ENTRADA</span><h2>Revisión de solicitudes de RR. HH.</h2><p class="muted">Aquí aparecen todas las solicitudes pendientes. Puedes emitir la decisión final aunque el administrador todavía no haya podido revisarlas.</p></div><button id="back-hr-inbox" class="secondary-btn" type="button">← Volver</button></div><div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Acción</th></tr></thead><tbody>${rows || '<tr><td colspan="5" class="empty-state">No hay solicitudes pendientes de revisión final.</td></tr>'}</tbody></table></div></section>`);
   document.querySelector('#back-hr-inbox').addEventListener('click', () => renderShell());
   document.querySelectorAll('.hr-open-request').forEach(b => b.addEventListener('click', () => openHrRequestDetail(b.dataset.id)));
 }
@@ -228,9 +239,10 @@ async function openHrRequestDetail(requestId) {
   if (currentProfile?.role !== 'rrhh') return;
   const request = currentRequests.find(r => r.id === requestId);
   if (!request) return;
-  const pending = request.status === 'pendiente_rrhh';
+  const pending = ['pendiente_administrador','pendiente_rrhh'].includes(request.status);
+  const directHrReview = request.status === 'pendiente_administrador';
   const auditHtml = renderRequestTimeline(await fetchRequestAudit(request.id));
-  const detail = `<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">REVISIÓN FINAL · RECURSOS HUMANOS</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">Verifica la solicitud y la decisión del administrador.</p></div><button id="back-hr-list" class="secondary-btn" type="button">← Volver</button></div><div class="stats-grid"><article class="stat-card"><span class="stat-label">Colaborador</span><strong style="font-size:17px">${esc(request.employee_name_snapshot)}</strong><small>${esc(request.employee_code)}</small></article><article class="stat-card"><span class="stat-label">Tipo</span><strong style="font-size:17px">${esc(request.leave_type)}</strong><small>${statusNames[request.status] || esc(request.status)}</small></article><article class="stat-card"><span class="stat-label">Periodo</span><strong style="font-size:17px">${dateFmt(request.start_date)}</strong><small>Hasta ${dateFmt(request.end_date)}</small></article></div><div class="notice"><b>Motivo:</b><br>${esc(request.reason)}</div><div class="notice"><b>Duración solicitada:</b> ${Number(request.permission_days||0)} día(s) · ${Number(request.permission_hours||0)} hora(s)${request.departure_time ? ' · Hora de salida: '+esc(request.departure_time) : ''}</div><div class="notice"><b>Capataz:</b> ${esc(request.foreman_name||'No especificado')} · <b>Medio de contacto:</b> ${esc(request.contact_method||'No especificado')}${request.contact_other ? ' — '+esc(request.contact_other) : ''}</div>${request.medical_attachment ? '<div class="notice"><b>Adjunto médico:</b> <a href="'+request.medical_attachment+'" target="_blank" rel="noopener">Ver documento adjunto</a></div>' : ''}<div class="notice contact-card"><b>Contacto del colaborador</b><p>${request.employee_phone ? esc(request.employee_phone) : 'No se registró teléfono.'}</p>${request.employee_phone ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(request.employee_phone.replace(/\D/g,''))}?text=${encodeURIComponent(request.status === 'aprobada' ? 'Tu solicitud de permiso ha sido APROBADA.' : request.status.startsWith('rechazada') ? 'Tu solicitud de permiso ha sido RECHAZADA. Comunícate con Recursos Humanos para más información.' : 'Hola, nos comunicamos de Recursos Humanos respecto a tu solicitud de permiso.')}">Abrir WhatsApp</a>` : ''}</div><div class="notice"><b>Observaciones del administrador:</b><br>${esc(request.administrator_notes || 'Sin observaciones')}</div>${auditHtml}<div class="signature-grid"><div class="signature-box"><b>Firma del colaborador</b><img alt="Firma del colaborador" src="${request.employee_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div><div class="signature-box"><b>Firma del capataz</b><img alt="Firma del capataz" src="${request.foreman_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div></div>${pending ? '<div class="field"><label for="hr-notes">Observaciones de RR. HH. (opcional)</label><textarea id="hr-notes" rows="3" maxlength="1000" placeholder="Observaciones o motivo del rechazo…"></textarea></div><div class="form-actions"><button id="hr-reject" class="secondary-btn" type="button">Rechazar solicitud</button><button id="hr-approve" class="primary-btn" type="button">Aprobación final →</button></div>' : '<div class="notice">Decisión final de RR. HH.: ' + esc(request.hr_notes || 'Sin observaciones') + '</div>'}<div class="form-actions"><button id="print-request" class="secondary-btn" type="button">Imprimir / Guardar PDF</button></div><div id="hr-decision-message" class="form-message" role="status"></div></section>`;
+  const detail = `<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">REVISIÓN DE RECURSOS HUMANOS</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">${directHrReview ? 'El administrador aún no ha emitido su decisión. RR. HH. puede resolver esta solicitud directamente.' : 'Verifica la solicitud y la decisión del administrador.'}</p></div><button id="back-hr-list" class="secondary-btn" type="button">← Volver</button></div><div class="stats-grid"><article class="stat-card"><span class="stat-label">Colaborador</span><strong style="font-size:17px">${esc(request.employee_name_snapshot)}</strong><small>${esc(request.employee_code)}</small></article><article class="stat-card"><span class="stat-label">Tipo</span><strong style="font-size:17px">${esc(request.leave_type)}</strong><small>${statusNames[request.status] || esc(request.status)}</small></article><article class="stat-card"><span class="stat-label">Periodo</span><strong style="font-size:17px">${dateFmt(request.start_date)}</strong><small>Hasta ${dateFmt(request.end_date)}</small></article></div><div class="notice"><b>Motivo:</b><br>${esc(request.reason)}</div><div class="notice"><b>Duración solicitada:</b> ${Number(request.permission_days||0)} día(s) · ${Number(request.permission_hours||0)} hora(s)${request.departure_time ? ' · Hora de salida: '+esc(request.departure_time) : ''}</div><div class="notice"><b>Capataz:</b> ${esc(request.foreman_name||'No especificado')} · <b>Medio de contacto:</b> ${esc(request.contact_method||'No especificado')}${request.contact_other ? ' — '+esc(request.contact_other) : ''}</div>${request.medical_attachment ? '<div class="notice"><b>Adjunto médico:</b> <a href="'+request.medical_attachment+'" target="_blank" rel="noopener">Ver documento adjunto</a></div>' : ''}<div class="notice contact-card"><b>Contacto del colaborador</b><p>${request.employee_phone ? esc(request.employee_phone) : 'No se registró teléfono.'}</p>${request.employee_phone ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(request.employee_phone.replace(/\D/g,''))}?text=${encodeURIComponent(request.status === 'aprobada' ? 'Tu solicitud de permiso ha sido APROBADA.' : request.status.startsWith('rechazada') ? 'Tu solicitud de permiso ha sido RECHAZADA. Comunícate con Recursos Humanos para más información.' : 'Hola, nos comunicamos de Recursos Humanos respecto a tu solicitud de permiso.')}">Abrir WhatsApp</a>` : ''}</div><div class="notice"><b>Observaciones del administrador:</b><br>${esc(request.administrator_notes || (directHrReview ? 'Pendiente de revisión administrativa.' : 'Sin observaciones'))}</div>${directHrReview ? '<div class="notice warning"><b>Revisión directa de RR. HH.</b><br>Esta solicitud continúa pendiente del administrador. Si decides aprobarla o rechazarla, la decisión de Recursos Humanos cerrará el proceso.</div>' : ''}${auditHtml}<div class="signature-grid"><div class="signature-box"><b>Firma del colaborador</b><img alt="Firma del colaborador" src="${request.employee_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div><div class="signature-box"><b>Firma del capataz</b><img alt="Firma del capataz" src="${request.foreman_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div></div>${pending ? '<div class="field"><label for="hr-notes">Observaciones de RR. HH. (opcional)</label><textarea id="hr-notes" rows="3" maxlength="1000" placeholder="Observaciones o motivo del rechazo…"></textarea></div><div class="form-actions"><button id="hr-reject" class="secondary-btn" type="button">Rechazar solicitud</button><button id="hr-approve" class="primary-btn" type="button">Aprobación final →</button></div>' : '<div class="notice">Decisión final de RR. HH.: ' + esc(request.hr_notes || 'Sin observaciones') + '</div>'}<div class="form-actions"><button id="print-request" class="secondary-btn" type="button">Imprimir / Guardar PDF</button></div><div id="hr-decision-message" class="form-message" role="status"></div></section>`;
   renderShell(detail);
   document.querySelector('#back-hr-list').addEventListener('click', () => renderShell());
   document.querySelector('#print-request').addEventListener('click', () => printRequestDocument(request, 'rrhh'));
@@ -241,7 +253,7 @@ async function openHrRequestDetail(requestId) {
     if(approved&&!confirm('¿Confirmar la aprobación final de esta solicitud?'))return;
     const buttons=['#hr-approve','#hr-reject'].map(x=>document.querySelector(x));buttons.forEach(b=>b.disabled=true);
     const patch={status:approved?'aprobada':'rechazada_rrhh',hr_decision_by:currentProfile.user_id,hr_decision_at:new Date().toISOString(),hr_notes:notes||null};
-    const {error}=await supabase.from('permit_requests').update(patch).eq('id',request.id).eq('status','pendiente_rrhh');
+    const {error}=await supabase.from('permit_requests').update(patch).eq('id',request.id).in('status',['pendiente_administrador','pendiente_rrhh']);
     if(error){const el=document.querySelector('#hr-decision-message');el.textContent='No se pudo guardar la decisión final: '+error.message;el.classList.add('visible');buttons.forEach(b=>b.disabled=false);return;}
     await loadRequests();
   };
