@@ -304,3 +304,17 @@ td b{color:#263b31;font-weight:700}
  .field.full{grid-column:auto}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Emojis institucionales: tratamiento visual uniforme */
+.sidebar .nav-item span{font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif;font-size:17px;line-height:1}
+.hr-area-icon,.hr-tool-icon{font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif;font-size:24px;line-height:1}
+.hr-area-icon{display:grid;place-items:center}
+.hr-tool-icon{display:grid;place-items:center}
+.hr-area-card .eyebrow,.hr-tool-card .eyebrow{letter-spacing:1.5px}
+
+/* Documento imprimible: la hoja PDF se genera con su propia plantilla A4 */
+#print-request,#print-admin-request{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:10px 15px;border:1px solid #d7e3d9;border-radius:9px;background:#f5f9f5;color:#245b46;font-size:11px;font-weight:800}
+#print-request:hover,#print-admin-request:hover{background:#eaf3eb;border-color:#b8d0bd}
+.form-actions:has(#print-request),.form-actions:has(#print-admin-request){justify-content:flex-start;margin-top:20px;padding-top:17px;border-top:1px solid #edf1ed}
+@media(max-width:560px){#print-request,#print-admin-request{width:100%}}
