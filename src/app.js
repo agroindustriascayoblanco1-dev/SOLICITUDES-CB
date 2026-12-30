@@ -96,40 +96,54 @@ function renderShell(extra = '') {
     pending: currentRequests.filter(r => ['pendiente_administrador','pendiente_rrhh'].includes(r.status)).length,
     approved: currentRequests.filter(r => r.status === 'aprobada').length
   };
+  const isHrHome = p.role === 'rrhh' && !extra;
+  const requestRows = currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td><td>${r.employee_phone && ['aprobada','rechazada_rrhh','rechazada_administrador'].includes(r.status) ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(r.employee_phone.replace(/\\D/g,''))}?text=${encodeURIComponent('Hola '+r.employee_name_snapshot+', tu solicitud #'+r.request_number+' ha sido '+(r.status==='aprobada'?'APROBADA':'RECHAZADA')+'. Para más información, comunícate con Recursos Humanos.') }">Enviar aviso</a>` : '<span class="muted">Pendiente de decisión</span>'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty-state">Todavía no hay solicitudes registradas.</td></tr>';
   app.innerHTML = `
     <div class="workspace">
       <aside class="sidebar">
         <div class="brand-lockup"><div class="brand-mark">CB</div><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="side-caption">MENÚ PRINCIPAL</div>
-        <button class="nav-item active" type="button"><span>▦</span> Solicitudes</button>${p.role === 'rrhh' ? '' : ''}
+        <button class="nav-item active" type="button"><span>▦</span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
         <div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>
       </aside>
       <main class="main-content">
-        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Solicitudes</h1></div><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>${roleNames[p.role] || 'Usuario'}</small></div></div></header>
-        <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">Este es el resumen de actividad de solicitudes.</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
-        ${extra}
-        ${p.role === 'rrhh' ? '<section class="hr-review-launch"><div><span class="eyebrow">ACCIÓN PENDIENTE</span><h2>Revisión final de Recursos Humanos</h2><p>Consulta y resuelve las solicitudes que ya fueron aprobadas por el administrador.</p></div><button id="hr-inbox-banner" class="primary-btn" type="button">Abrir bandeja de revisión →</button></section>' : ''}
-        <section class="stats-grid">
-          <article class="stat-card"><span class="stat-label">Solicitudes visibles</span><strong>${counts.all}</strong><small>Según tu perfil de acceso</small></article>
-          <article class="stat-card"><span class="stat-label">En revisión</span><strong>${counts.pending}</strong><small>Pendientes de decisión</small></article>
-          <article class="stat-card"><span class="stat-label">Aprobadas</span><strong>${counts.approved}</strong><small>Proceso completado</small></article>
-        </section>
-        <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}${p.role === 'rrhh' ? '<button id="employee-directory" class="secondary-btn" type="button">Directorio de colaboradores</button><button id="manage-users" class="secondary-btn" type="button">Carga masiva</button><button id="admin-users" class="secondary-btn" type="button">Administrar PIN</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
-          <div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th>${p.role === 'administrador' ? '<th>Acción</th>' : ''}${p.role === 'rrhh' ? '<th>Contacto</th>' : ''}</tr></thead><tbody>${currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td>${p.role === 'administrador' ? `<td><button class="secondary-btn view-request" data-id="${r.id}" type="button">Ver solicitud</button></td>` : ''}${p.role === 'rrhh' ? `<td>${r.employee_phone && ['aprobada','rechazada_rrhh','rechazada_administrador'].includes(r.status) ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(r.employee_phone.replace(/\\D/g,''))}?text=${encodeURIComponent('Hola '+r.employee_name_snapshot+', tu solicitud #'+r.request_number+' ha sido '+(r.status==='aprobada'?'APROBADA':'RECHAZADA')+'. Para más información, comunícate con Recursos Humanos.') }">Enviar aviso</a>` : '<span class="muted">—</span>'}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${p.role === 'administrador' ? 6 : p.role === 'rrhh' ? 6 : 5}" class="empty-state">Todavía no hay solicitudes visibles para tu usuario.</td></tr>`}</tbody></table></div>
-        </section>
+        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>${roleNames[p.role] || 'Usuario'}</small></div></div></header>
+        <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">${p.role === 'rrhh' ? 'Selecciona el área que deseas administrar.' : 'Este es el resumen de actividad de solicitudes.'}</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
+        ${isHrHome ? `
+          <section class="hr-area-grid">
+            <article class="hr-area-card hr-admin-card">
+              <div class="hr-area-icon">⚙</div><span class="eyebrow">ÁREA 01</span><h2>Administración</h2>
+              <p>Gestión de colaboradores, usuarios, roles y credenciales de acceso.</p>
+              <ul><li>Directorio de colaboradores</li><li>Alta y carga masiva de usuarios</li><li>Administración y restablecimiento de PIN</li></ul>
+              <button id="hr-open-admin" class="primary-btn" type="button">Entrar a Administración →</button>
+            </article>
+            <article class="hr-area-card hr-requests-card">
+              <div class="hr-area-icon">▤</div><span class="eyebrow">ÁREA 02</span><h2>Solicitudes</h2>
+              <p>Todo el ciclo de atención de permisos, desde la revisión hasta el aviso al colaborador.</p>
+              <div class="hr-area-metrics"><div><strong>${counts.all}</strong><small>Registradas</small></div><div><strong>${counts.pending}</strong><small>En revisión</small></div><div><strong>${counts.approved}</strong><small>Aprobadas</small></div></div>
+              <ul><li>Revisión y aprobación o rechazo</li><li>Consulta y descarga de solicitudes</li><li>Notificación por WhatsApp al colaborador</li></ul>
+              <button id="hr-open-requests" class="primary-btn" type="button">Entrar a Solicitudes →</button>
+            </article>
+          </section>` : (p.role === 'rrhh' ? extra : `
+          ${extra}
+          <section class="stats-grid">
+            <article class="stat-card"><span class="stat-label">Solicitudes visibles</span><strong>${counts.all}</strong><small>Según tu perfil de acceso</small></article>
+            <article class="stat-card"><span class="stat-label">En revisión</span><strong>${counts.pending}</strong><small>Pendientes de decisión</small></article>
+            <article class="stat-card"><span class="stat-label">Aprobadas</span><strong>${counts.approved}</strong><small>Proceso completado</small></article>
+          </section>
+          <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
+            <div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th>${p.role === 'administrador' ? '<th>Acción</th>' : ''}</tr></thead><tbody>${currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td>${p.role === 'administrador' ? `<td><button class="secondary-btn view-request" data-id="${r.id}" type="button">Ver solicitud</button></td>` : ''}</tr>`).join('') : `<tr><td colspan="${p.role === 'administrador' ? 6 : 5}" class="empty-state">Todavía no hay solicitudes visibles para tu usuario.</td></tr>`}</tbody></table></div>
+          </section>`)}
         <footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
       </main>
     </div>`;
   document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
-  document.querySelector('#refresh').addEventListener('click', loadRequests);
-  document.querySelector('#hr-inbox-banner')?.addEventListener('click', openHrInbox);
+  document.querySelector('#refresh')?.addEventListener('click', loadRequests);
+  document.querySelector('#hr-open-admin')?.addEventListener('click', openHrAdministration);
+  document.querySelector('#hr-open-requests')?.addEventListener('click', openHrRequests);
   document.querySelectorAll('.view-request').forEach(button => button.addEventListener('click', () => openRequestDetail(button.dataset.id)));
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
-  document.querySelector('#manage-users')?.addEventListener('click', openUserForm);
-  document.querySelector('#employee-directory')?.addEventListener('click', openEmployeeDirectory);
-  document.querySelector('#admin-users')?.addEventListener('click', openUserAdmin);
 }
-
 
 async function openHrInbox() {
   if (currentProfile?.role !== 'rrhh') return;
