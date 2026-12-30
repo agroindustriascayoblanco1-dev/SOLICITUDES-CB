@@ -101,7 +101,7 @@ function renderShell(extra = '') {
       <aside class="sidebar">
         <div class="brand-lockup"><div class="brand-mark">CB</div><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="side-caption">MENÚ PRINCIPAL</div>
-        <button class="nav-item active" type="button"><span>▦</span> Solicitudes</button>
+        <button class="nav-item active" type="button"><span>▦</span> Solicitudes</button>${p.role === 'rrhh' ? '<button id="hr-inbox-sidebar" class="nav-item" type="button"><span>✓</span> Revisión final RR. HH.</button>' : ''}
         <div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>
       </aside>
       <main class="main-content">
@@ -122,6 +122,7 @@ function renderShell(extra = '') {
   document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
   document.querySelector('#refresh').addEventListener('click', loadRequests);
   document.querySelector('#hr-inbox')?.addEventListener('click', openHrInbox);
+  document.querySelector('#hr-inbox-sidebar')?.addEventListener('click', openHrInbox);
   document.querySelectorAll('.view-request').forEach(button => button.addEventListener('click', () => currentProfile.role === 'rrhh' ? openHrRequestDetail(button.dataset.id) : openRequestDetail(button.dataset.id)));
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
   document.querySelector('#manage-users')?.addEventListener('click', openUserForm);
