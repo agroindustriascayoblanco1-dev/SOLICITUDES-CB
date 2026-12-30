@@ -121,7 +121,8 @@ function renderShell(extra = '') {
   document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
   document.querySelector('#refresh').addEventListener('click', loadRequests);
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
-  document.querySelector('#manage-users')?.addEventListener('click', openUserForm);\n  document.querySelector('#admin-users')?.addEventListener('click', openUserAdmin);
+  document.querySelector('#manage-users')?.addEventListener('click', openUserForm);
+  document.querySelector('#admin-users')?.addEventListener('click', openUserAdmin);
 }
 
 
