@@ -103,10 +103,10 @@ function renderShell(extra = '') {
       <aside class="sidebar">
         <div class="brand-lockup"><div class="brand-mark">CB</div><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="side-caption">MENÚ PRINCIPAL</div>
-        <button class="nav-item active" type="button"><span>▦</span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
+        <button class="nav-item active" type="button"><span>📊</span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
         ${p.role === 'rrhh' ? `<div class="side-caption hr-side-caption">ÁREAS DE TRABAJO</div>
-        <button id="hr-sidebar-admin" class="nav-item hr-nav-item" type="button"><span>⚙</span> Administración</button>
-        <button id="hr-sidebar-requests" class="nav-item hr-nav-item" type="button"><span>▤</span> Solicitudes</button>` : ''}
+        <button id="hr-sidebar-admin" class="nav-item hr-nav-item" type="button"><span>👥</span> Administración</button>
+        <button id="hr-sidebar-requests" class="nav-item hr-nav-item" type="button"><span>📄</span> Solicitudes</button>` : ''}
         <div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>
       </aside>
       <main class="main-content">
