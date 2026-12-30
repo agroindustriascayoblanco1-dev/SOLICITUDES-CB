@@ -145,6 +145,43 @@ function renderShell(extra = '') {
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
 }
 
+function openHrAdministration() {
+  if (currentProfile?.role !== 'rrhh') return;
+  renderShell(`
+    <section class="hr-section-intro"><div><span class="eyebrow">CENTRO DE CONTROL · ÁREA 01</span><h2>Administración</h2><p class="muted">Aquí se gestiona la información de los colaboradores y sus accesos al sistema. Las solicitudes y sus aprobaciones se encuentran en un área independiente.</p></div><button id="hr-admin-back" class="secondary-btn" type="button">← Panel principal</button></section>
+    <section class="hr-admin-tools">
+      <button id="employee-directory" class="hr-tool-card" type="button"><span class="hr-tool-icon">▦</span><b>Directorio de colaboradores</b><small>Actualizar y mantener los datos del personal.</small><span class="hr-tool-action">Abrir directorio →</span></button>
+      <button id="manage-users" class="hr-tool-card" type="button"><span class="hr-tool-icon">＋</span><b>Administrar empleados y usuarios</b><small>Crear accesos y realizar cargas masivas de usuarios.</small><span class="hr-tool-action">Administrar usuarios →</span></button>
+      <button id="admin-users" class="hr-tool-card" type="button"><span class="hr-tool-icon">⌑</span><b>Administrar PIN</b><small>Restablecer credenciales de acceso de los colaboradores.</small><span class="hr-tool-action">Gestionar PIN →</span></button>
+    </section>`);
+  document.querySelector('#hr-admin-back').addEventListener('click', () => renderShell());
+  document.querySelector('#employee-directory').addEventListener('click', openEmployeeDirectory);
+  document.querySelector('#manage-users').addEventListener('click', openUserForm);
+  document.querySelector('#admin-users').addEventListener('click', openUserAdmin);
+}
+
+function openHrRequests() {
+  if (currentProfile?.role !== 'rrhh') return;
+  const pendingCount = currentRequests.filter(r => r.status === 'pendiente_rrhh').length;
+  const rows = currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b><br><small>${esc(r.employee_code)}</small></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td><td><button class="secondary-btn hr-view-request" data-id="${r.id}" type="button">Ver / Descargar</button></td><td>${r.employee_phone && ['aprobada','rechazada_rrhh','rechazada_administrador'].includes(r.status) ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(r.employee_phone.replace(/\\D/g,''))}?text=${encodeURIComponent('Hola '+r.employee_name_snapshot+', tu solicitud #'+r.request_number+' ha sido '+(r.status==='aprobada'?'APROBADA':'RECHAZADA')+'. Para más información, comunícate con Recursos Humanos.') }">Enviar aviso</a>` : '<span class="muted">Disponible al finalizar</span>'}</td></tr>`).join('');
+  renderShell(`
+    <section class="hr-section-intro"><div><span class="eyebrow">CENTRO DE CONTROL · ÁREA 02</span><h2>Solicitudes</h2><p class="muted">Revisa, aprueba o rechaza solicitudes, consulta documentos, descarga comprobantes y comunica la decisión al colaborador.</p></div><button id="hr-requests-back" class="secondary-btn" type="button">← Panel principal</button></section>
+    <section class="stats-grid"><article class="stat-card"><span class="stat-label">Solicitudes registradas</span><strong>${currentRequests.length}</strong><small>Registros disponibles</small></article><article class="stat-card"><span class="stat-label">Pendientes de RR. HH.</span><strong>${pendingCount}</strong><small>Requieren decisión final</small></article><article class="stat-card"><span class="stat-label">Aprobadas</span><strong>${currentRequests.filter(r=>r.status==='aprobada').length}</strong><small>Con decisión final</small></article></section>
+    <section class="hr-request-actions"><div><b>Bandeja de revisión final</b><small>Solicitudes que ya cuentan con aprobación del administrador.</small></div><button id="hr-open-inbox" class="primary-btn" type="button">Revisar pendientes (${pendingCount}) →</button><button id="hr-export-requests" class="secondary-btn" type="button">Descargar listado CSV</button></section>
+    <section class="table-card"><div class="table-heading"><div><h3>Control de solicitudes</h3><p class="muted">Consulta el estado, descarga el detalle o envía el aviso por WhatsApp cuando exista una decisión final.</p></div><button id="hr-refresh-requests" class="secondary-btn" type="button">↻ Actualizar</button></div><div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th><th>Documento</th><th>Notificación</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="empty-state">Todavía no hay solicitudes registradas.</td></tr>'}</tbody></table></div></section>`);
+  document.querySelector('#hr-requests-back').addEventListener('click', () => renderShell());
+  document.querySelector('#hr-open-inbox').addEventListener('click', openHrInbox);
+  document.querySelector('#hr-refresh-requests').addEventListener('click', loadRequests);
+  document.querySelectorAll('.hr-view-request').forEach(b => b.addEventListener('click', () => openHrRequestDetail(b.dataset.id)));
+  document.querySelector('#hr-export-requests').addEventListener('click', () => {
+    const headers=['Numero','Codigo','Colaborador','Tipo','Motivo','Fecha inicio','Fecha final','Estado','Telefono','Observaciones RRHH'];
+    const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const csv=[headers.map(cell).join(','),...currentRequests.map(r=>[r.request_number,r.employee_code,r.employee_name_snapshot,r.leave_type,r.reason,r.start_date,r.end_date,statusNames[r.status]||r.status,r.employee_phone,r.hr_notes].map(cell).join(','))].join('\\r\\n');
+    const url=URL.createObjectURL(new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8'}));const link=document.createElement('a');link.href=url;link.download='solicitudes-cb.csv';link.click();URL.revokeObjectURL(url);
+  });
+}
+
+
 async function openHrInbox() {
   if (currentProfile?.role !== 'rrhh') return;
   const pending = currentRequests.filter(r => r.status === 'pendiente_rrhh');
