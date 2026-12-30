@@ -104,27 +104,15 @@ function renderShell(extra = '') {
         <div class="brand-lockup"><div class="brand-mark">CB</div><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="side-caption">MENÚ PRINCIPAL</div>
         <button class="nav-item active" type="button"><span>▦</span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
+        ${p.role === 'rrhh' ? `<div class="side-caption hr-side-caption">ÁREAS DE TRABAJO</div>
+        <button id="hr-sidebar-admin" class="nav-item hr-nav-item" type="button"><span>⚙</span> Administración</button>
+        <button id="hr-sidebar-requests" class="nav-item hr-nav-item" type="button"><span>▤</span> Solicitudes</button>` : ''}
         <div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>
       </aside>
       <main class="main-content">
         <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>${roleNames[p.role] || 'Usuario'}</small></div></div></header>
         <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">${p.role === 'rrhh' ? 'Selecciona el área que deseas administrar.' : 'Este es el resumen de actividad de solicitudes.'}</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
-        ${isHrHome ? `
-          <section class="hr-area-grid">
-            <article class="hr-area-card hr-admin-card">
-              <div class="hr-area-icon">⚙</div><span class="eyebrow">ÁREA 01</span><h2>Administración</h2>
-              <p>Gestión de colaboradores, usuarios, roles y credenciales de acceso.</p>
-              <ul><li>Directorio de colaboradores</li><li>Alta y carga masiva de usuarios</li><li>Administración y restablecimiento de PIN</li></ul>
-              <button id="hr-open-admin" class="primary-btn" type="button">Entrar a Administración →</button>
-            </article>
-            <article class="hr-area-card hr-requests-card">
-              <div class="hr-area-icon">▤</div><span class="eyebrow">ÁREA 02</span><h2>Solicitudes</h2>
-              <p>Todo el ciclo de atención de permisos, desde la revisión hasta el aviso al colaborador.</p>
-              <div class="hr-area-metrics"><div><strong>${counts.all}</strong><small>Registradas</small></div><div><strong>${counts.pending}</strong><small>En revisión</small></div><div><strong>${counts.approved}</strong><small>Aprobadas</small></div></div>
-              <ul><li>Revisión y aprobación o rechazo</li><li>Consulta y descarga de solicitudes</li><li>Notificación por WhatsApp al colaborador</li></ul>
-              <button id="hr-open-requests" class="primary-btn" type="button">Entrar a Solicitudes →</button>
-            </article>
-          </section>` : (p.role === 'rrhh' ? extra : `
+        ${isHrHome ? `<section class="hr-home-note"><span class="eyebrow">CENTRO DE TRABAJO</span><h2>Selecciona una sección del menú</h2><p>Utiliza las opciones de la izquierda para administrar los colaboradores y accesos, o para gestionar las solicitudes de permisos.</p><div class="hr-home-summary"><div><strong>${counts.all}</strong><small>Solicitudes registradas</small></div><div><strong>${counts.pending}</strong><small>En revisión</small></div><div><strong>${counts.approved}</strong><small>Aprobadas</small></div></div></section>` : (p.role === 'rrhh' ? extra : `
           ${extra}
           <section class="stats-grid">
             <article class="stat-card"><span class="stat-label">Solicitudes visibles</span><strong>${counts.all}</strong><small>Según tu perfil de acceso</small></article>
@@ -139,8 +127,8 @@ function renderShell(extra = '') {
     </div>`;
   document.querySelector('#logout').addEventListener('click', async () => { await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
   document.querySelector('#refresh')?.addEventListener('click', loadRequests);
-  document.querySelector('#hr-open-admin')?.addEventListener('click', openHrAdministration);
-  document.querySelector('#hr-open-requests')?.addEventListener('click', openHrRequests);
+  document.querySelector('#hr-sidebar-admin')?.addEventListener('click', openHrAdministration);
+  document.querySelector('#hr-sidebar-requests')?.addEventListener('click', openHrRequests);
   document.querySelectorAll('.view-request').forEach(button => button.addEventListener('click', () => openRequestDetail(button.dataset.id)));
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
 }
