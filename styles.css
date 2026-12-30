@@ -489,3 +489,29 @@ img,canvas,svg{max-width:100%}
 .admin-pending-alert{display:grid;gap:5px;margin:0 0 18px;padding:16px 18px;border-color:#ead9ae!important;background:#fff8e8!important;color:#76591f!important}
 .admin-pending-alert b{font-size:13px;color:#78551b}
 .admin-pending-alert span{font-size:11px;line-height:1.5;color:#806d48}
+
+
+/* Ajustes de claridad y densidad del formulario RRHH.02 */
+.request-form-card{max-width:980px}
+.request-form-card .form-card-heading{margin-bottom:14px;padding-bottom:13px}
+.request-form-card .form-card-heading h2{font-size:21px}
+.request-form .request-intro{margin:12px 0 15px;padding:11px 14px}
+.request-form .form-section-title{margin:15px 0 10px;padding:9px 12px}
+.request-form .form-grid{column-gap:14px;row-gap:11px}
+.request-form .field>label{display:block;margin-bottom:5px;line-height:1.35}
+.request-form .field input:not([type=file]),.request-form .field select{min-height:39px;padding:8px 11px}
+.request-form .field textarea{min-height:76px;resize:vertical}
+.request-form .field small{max-width:620px;margin-top:4px;font-size:9px;line-height:1.4}
+.request-form .signature-grid{gap:12px;margin-top:10px}
+.request-form .signature-box{padding:11px}
+.request-form .signature-box canvas{height:112px;touch-action:none}
+.request-form .signature-box small{font-size:9px}
+.request-form .form-actions{margin-top:16px;padding-top:12px}
+.request-form .form-actions .primary-btn{min-height:43px;margin-top:0}
+.request-form .form-actions .secondary-btn{min-height:43px}
+.request-form #reason{min-height:78px}
+@media(max-width:640px){
+ .request-form-card .form-card-heading{gap:12px}
+ .request-form .form-section-title{align-items:flex-start}
+ .request-form .signature-box canvas{height:125px}
+}
