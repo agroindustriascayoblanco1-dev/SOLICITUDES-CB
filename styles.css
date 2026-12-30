@@ -99,3 +99,17 @@ td{font-size:12px}
 .hr-request-actions>div small{color:#68776f}
 @media(max-width:850px){.hr-area-grid{grid-template-columns:1fr}.hr-admin-tools{grid-template-columns:1fr 1fr}.hr-section-intro{align-items:flex-start;flex-direction:column}}
 @media(max-width:560px){.hr-admin-tools{grid-template-columns:1fr}.hr-area-card{min-height:0;padding:23px}.hr-area-card h2{font-size:23px}.hr-area-metrics{gap:18px}.hr-request-actions{align-items:stretch;flex-direction:column}.hr-section-intro{padding:20px}}
+
+
+/* Navegación lateral de las dos áreas de RR. HH. */
+.hr-side-caption{margin-top:30px!important;margin-bottom:12px!important}
+.sidebar .hr-nav-item{width:calc(100% - 8px);margin:8px 4px;padding:15px 16px;border:1px solid transparent;border-radius:12px;background:transparent;color:rgba(255,255,255,.82);text-align:left;font:600 14px 'DM Sans',sans-serif;display:flex;align-items:center;gap:13px;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease}
+.sidebar .hr-nav-item span{width:22px;text-align:center;color:#d7e6a1;font-size:17px}
+.sidebar .hr-nav-item:hover,.sidebar .hr-nav-item:focus-visible{background:rgba(255,255,255,.1);border-color:rgba(215,230,161,.25);color:#fff;outline:none}
+.hr-home-note{margin-top:30px;padding:30px;border:1px solid #e1e9e4;border-radius:20px;background:#fff;box-shadow:0 10px 30px rgba(23,61,53,.05)}
+.hr-home-note h2{margin:10px 0 8px;color:#173d35;font:800 25px Manrope,sans-serif}
+.hr-home-note>p{max-width:680px;color:#68776f;line-height:1.65}
+.hr-home-summary{display:flex;gap:38px;flex-wrap:wrap;margin-top:28px;padding-top:22px;border-top:1px solid #edf1ed}
+.hr-home-summary div{display:grid;gap:3px}
+.hr-home-summary strong{font:800 25px Manrope,sans-serif;color:#173d35}
+.hr-home-summary small{font-size:12px;color:#718078}
