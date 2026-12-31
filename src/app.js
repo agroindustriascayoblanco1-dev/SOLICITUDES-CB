@@ -110,11 +110,13 @@ function subscribeToAssignedRequests() {
 
 function renderShell(extra = '') {
   const p = currentProfile;
+  // El capataz solo conserva visibilidad de sus solicitudes durante los primeros 10 minutos.
+  const visibleRequests = p.role === 'capataz' ? currentRequests.filter(r => r.created_by === p.user_id && Date.now() - new Date(r.created_at).getTime() < 10 * 60 * 1000) : currentRequests;
   const counts = {
-    all: currentRequests.length,
-    pending: currentRequests.filter(r => ['pendiente_administrador','pendiente_rrhh'].includes(r.status)).length,
-    adminPending: currentRequests.filter(r => r.status === 'pendiente_administrador').length,
-    approved: currentRequests.filter(r => r.status === 'aprobada').length
+    all: visibleRequests.length,
+    pending: visibleRequests.filter(r => ['pendiente_administrador','pendiente_rrhh'].includes(r.status)).length,
+    adminPending: visibleRequests.filter(r => r.status === 'pendiente_administrador').length,
+    approved: visibleRequests.filter(r => r.status === 'aprobada').length
   };
   const isHrHome = p.role === 'rrhh' && !extra;
   const requestRows = currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td><td>${r.employee_phone && ['aprobada','rechazada_rrhh','rechazada_administrador'].includes(r.status) ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(r.employee_phone.replace(/\\D/g,''))}?text=${encodeURIComponent('Hola '+r.employee_name_snapshot+', tu solicitud #'+r.request_number+' ha sido '+(r.status==='aprobada'?'APROBADA':'RECHAZADA')+'. Para más información, comunícate con Recursos Humanos.') }">Enviar aviso</a>` : '<span class="muted">Pendiente de decisión</span>'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty-state">Todavía no hay solicitudes registradas.</td></tr>';
@@ -141,7 +143,7 @@ function renderShell(extra = '') {
             <article class="stat-card"><span class="stat-label">Aprobadas</span><strong>${counts.approved}</strong><small>Proceso completado</small></article>
           </section>
           <section class="table-card"><div class="table-heading"><div><h3>Solicitudes recientes</h3><p class="muted">Últimos registros disponibles para tu perfil.</p></div><div class="heading-actions">${p.role === 'capataz' ? '<button id="new-request" class="primary-btn compact" type="button">＋ Nueva solicitud</button>' : ''}<button id="refresh" class="secondary-btn" type="button">↻ Actualizar</button></div></div>
-            <div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th>${['administrador','capataz'].includes(p.role) ? '<th>Acción</th>' : ''}</tr></thead><tbody>${currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td>${p.role === 'administrador' ? `<td><button class="secondary-btn view-request" data-id="${r.id}" type="button">Ver solicitud</button></td>` : p.role === 'capataz' ? `<td><button class="secondary-btn track-request" data-id="${r.id}" type="button">Seguimiento</button></td>` : ''}</tr>`).join('') : `<tr><td colspan="${['administrador','capataz'].includes(p.role) ? 6 : 5}" class="empty-state">Todavía no hay solicitudes visibles para tu usuario.</td></tr>`}</tbody></table></div>
+            <div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th>${p.role !== 'capataz' ? '<th>Estado</th>' : ''}${['administrador','capataz'].includes(p.role) ? '<th>Acción</th>' : ''}</tr></thead><tbody>${visibleRequests.length ? visibleRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td>${p.role === 'administrador' ? `<td><button class="secondary-btn view-request" data-id="${r.id}" type="button">Ver solicitud</button></td>` : p.role === 'capataz' ? `<td><button class="secondary-btn track-request" data-id="${r.id}" type="button">Seguimiento</button></td>` : ''}</tr>`).join('') : `<tr><td colspan="${['administrador','capataz'].includes(p.role) ? 6 : 5}" class="empty-state">Todavía no hay solicitudes visibles para tu usuario.</td></tr>`}</tbody></table></div>
           </section>`)}
         <footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
       </main>
@@ -263,10 +265,9 @@ async function openHrRequestDetail(requestId) {
 
 async function openRequestTracking(requestId) {
   if (currentProfile?.role !== 'capataz') return;
-  const request = currentRequests.find(r => r.id === requestId && r.created_by === currentProfile.user_id);
-  if (!request) return;
-  const events = await fetchRequestAudit(request.id);
-  renderShell(`<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">SEGUIMIENTO DE SOLICITUD</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">${esc(request.employee_name_snapshot)} · ${esc(request.employee_code)}</p></div><button id="back-tracking" class="secondary-btn" type="button">← Volver</button></div><div class="notice"><b>Estado actual:</b> ${esc(statusNames[request.status] || request.status)}<br><b>Periodo:</b> ${dateFmt(request.start_date)} a ${dateFmt(request.end_date)}</div>${renderRequestTimeline(events)}</section>`);
+  const request = currentRequests.find(r => r.id === requestId && r.created_by === currentProfile.user_id && Date.now() - new Date(r.created_at).getTime() < 10 * 60 * 1000);
+  if (!request) return renderShell();
+  renderShell(`<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">SOLICITUD ENVIADA</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">${esc(request.employee_name_snapshot)} · ${esc(request.employee_code)}</p></div><button id="back-tracking" class="secondary-btn" type="button">← Volver</button></div><div class="notice"><b>Periodo solicitado:</b> ${dateFmt(request.start_date)} a ${dateFmt(request.end_date)}<br><b>Tipo:</b> ${esc(request.leave_type)}<br><b>Duración:</b> ${Number(request.permission_days||0)} día(s) · ${Number(request.permission_hours||0)} hora(s)</div><p class="muted">Esta solicitud solo permanece visible durante los primeros 10 minutos después de enviarse.</p></section>`);
   document.querySelector('#back-tracking').addEventListener('click', () => renderShell());
 }
 
