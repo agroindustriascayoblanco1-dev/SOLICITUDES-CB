@@ -244,7 +244,7 @@ function openHrRequests() {
         <div class="field"><label for="hr-range-to">Hasta el número</label><input id="hr-range-to" type="number" min="1" step="1" placeholder="Ej. 150"></div>
       </div>
       <div class="form-actions" style="justify-content:flex-start;flex-wrap:wrap">
-        <button id="hr-range-pdf" class="primary-btn" type="button">Preparar PDF por solicitud</button>
+        <button id="hr-range-pdf" class="primary-btn" type="button">Descargar PDF en ZIP</button>
         <button id="hr-range-trash" class="secondary-btn" type="button">Enviar rango a papelera</button>
       </div>
       <div id="hr-range-result" class="form-message" role="status"></div>
@@ -266,17 +266,59 @@ function openHrRequests() {
     if (!selected.length) { alert('No se encontraron solicitudes dentro de ese rango.'); return null; }
     return selected;
   };
-  document.querySelector('#hr-range-pdf').addEventListener('click', () => {
+  document.querySelector('#hr-range-pdf').addEventListener('click', async () => {
     const selected = rangeSelection(); if (!selected) return;
     const result = document.querySelector('#hr-range-result');
-    if (!confirm('Se abrirá un documento de impresión independiente por cada una de las ' + selected.length + ' solicitudes encontradas. Desde cada ventana podrás guardar su PDF. ¿Continuar?')) return;
-    let opened = 0;
-    selected.forEach(request => {
-      printRequestDocument(request, 'rrhh');
-      opened++;
-    });
-    result.textContent = 'Se intentaron abrir ' + opened + ' documentos independientes. Si el navegador bloqueó ventanas emergentes, permite las ventanas emergentes de Solicitudes CB y vuelve a intentarlo. Guarda cada documento como PDF.';
+    if (!confirm('Se generarán ' + selected.length + ' archivos PDF individuales y se reunirán en un solo ZIP. ¿Continuar?')) return;
+    const button = document.querySelector('#hr-range-pdf');
+    button.disabled = true; button.textContent = 'Generando PDF y ZIP…';
+    result.textContent = 'Preparando documentos. No cierres esta página; el proceso puede tardar unos minutos.';
     result.classList.add('visible');
+    let frame;
+    try {
+      const [{ default: html2pdf }, { default: JSZip }] = await Promise.all([
+        import('https://esm.sh/html2pdf.js@0.10.3'),
+        import('https://esm.sh/jszip@3.10.1')
+      ]);
+      frame = document.createElement('iframe');
+      frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1000px;height:1400px;border:0;visibility:hidden';
+      document.body.appendChild(frame);
+      const zip = new JSZip();
+      for (let index = 0; index < selected.length; index++) {
+        const request = selected[index];
+        const html = buildRequestDocumentHtml(request, 'rrhh');
+        frame.contentDocument.open(); frame.contentDocument.write(html); frame.contentDocument.close();
+        await new Promise(resolve => {
+          const doc = frame.contentDocument;
+          if (doc.readyState === 'complete') resolve();
+          else frame.onload = resolve;
+        });
+        const element = frame.contentDocument.querySelector('.sheet');
+        if (!element) throw new Error('No se pudo preparar la solicitud #' + request.request_number + '.');
+        const blob = await html2pdf().set({
+          margin: [10, 11, 10, 11],
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'] }
+        }).from(element).outputPdf('blob');
+        zip.file('Solicitud-' + request.request_number + '.pdf', blob);
+        result.textContent = 'Generando PDF ' + (index + 1) + ' de ' + selected.length + '…';
+      }
+      const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+      const url = URL.createObjectURL(zipBlob);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'Solicitudes-CB-' + selected[0].request_number + '-' + selected[selected.length - 1].request_number + '.zip';
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      result.textContent = 'Listo. Se descargó un ZIP con ' + selected.length + ' archivos PDF individuales.';
+    } catch (error) {
+      console.error('Error al generar el ZIP de solicitudes:', error);
+      result.textContent = 'No se pudo generar el ZIP: ' + (error?.message || 'error inesperado') + '. Intenta con un rango más pequeño.';
+    } finally {
+      frame?.remove();
+      button.disabled = false; button.textContent = 'Descargar PDF en ZIP';
+    }
   });
   document.querySelector('#hr-range-trash').addEventListener('click', async () => {
     const selected = rangeSelection(); if (!selected) return;
@@ -311,7 +353,7 @@ async function openHrInbox() {
 }
 
 
-function printRequestDocument(request, stage = 'administrador') {
+function buildRequestDocumentHtml(request, stage = 'administrador') {
   const status = statusNames[request.status] || request.status;
   const fullName = esc(request.employee_name_snapshot || 'No disponible');
   const safe = value => esc(value || 'No especificado');
@@ -319,8 +361,6 @@ function printRequestDocument(request, stage = 'administrador') {
   const signatures = (label, src) => src
     ? `<div class="signature"><div class="signature-image"><img src="${esc(src)}" alt="Firma ${label}"></div><span>${label}</span></div>`
     : `<div class="signature"><div class="signature-empty">Firma no registrada</div><span>${label}</span></div>`;
-  const w = window.open('', '_blank', 'width=980,height=820');
-  if (!w) { alert('Permite las ventanas emergentes para descargar o guardar la solicitud en PDF.'); return; }
   const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Solicitud ${esc(request.request_number)} · Agroindustrias Cayo Blanco</title>
   <style>
   @page{size:A4;margin:10mm 11mm}*{box-sizing:border-box}body{margin:0;background:#f1f4f1;color:#20352c;font:10.5px/1.38 Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sheet{max-width:850px;margin:18px auto;padding:24px 28px;background:#fff;border:1px solid #e0e7e1;box-shadow:0 8px 35px #173d3512}.masthead{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:12px;border-bottom:2px solid #1d5142}.brand{display:flex;align-items:center;gap:10px}.mark{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:#dce9a8;color:#17483d;font-size:15px;font-weight:800}.brand-name{font-size:9px;letter-spacing:1.3px;color:#547064;font-weight:700}.brand-name strong{display:block;color:#173d35;font-size:11px;letter-spacing:1px}.doc-tag{text-align:right;color:#6d8075;font-size:9px;letter-spacing:.7px;text-transform:uppercase}.doc-tag strong{display:block;color:#17483d;font-size:11px;margin-top:3px}.title-row{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:14px 0 10px}.title-row h1{font-size:20px;line-height:1.15;margin:0 0 3px;color:#173d35}.subtitle{color:#74847a;font-size:9.5px}.number{padding:7px 10px;border:1px solid #dce7de;border-radius:7px;color:#17483d;font-weight:700;white-space:nowrap}.status{display:inline-block;margin-top:5px;padding:3px 8px;border-radius:30px;background:#edf3ed;color:#3a654c;font-size:9px;font-weight:700}.section{margin-top:12px;break-inside:avoid}.section h2{margin:0 0 7px;padding-bottom:5px;border-bottom:1px solid #e5ece6;color:#285642;font-size:10px;letter-spacing:.65px;text-transform:uppercase}.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}.item{min-height:0;padding:6px 8px;border:1px solid #e6ece7;border-radius:5px;background:#fbfcfb}.item.full{grid-column:1/-1}.label{display:block;margin-bottom:2px;color:#7c8b82;font-size:7.5px;font-weight:700;letter-spacing:.55px;text-transform:uppercase}.value{color:#263a30;font-size:10px;font-weight:600;overflow-wrap:anywhere}.reason{min-height:0;white-space:pre-wrap;font-weight:400}.signatures{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:9px}.signature{padding:7px 9px;border:1px solid #e5ece6;border-radius:6px;text-align:center}.signature-image{height:48px;display:grid;place-items:center;border-bottom:1px solid #aebdb2;margin-bottom:5px}.signature-image img{max-width:100%;max-height:44px;object-fit:contain}.signature-empty{height:48px;display:grid;place-items:center;color:#a1ada5;border-bottom:1px solid #aebdb2;margin-bottom:5px;font-size:9px}.signature span{font-size:8.5px;color:#64766b;font-weight:700}.notes{padding:9px;border-left:3px solid #c6d99a;background:#f6f9f5;border-radius:0 6px 6px 0;white-space:pre-wrap}.footer{margin-top:14px;padding-top:7px;border-top:1px solid #e5ece6;display:flex;justify-content:space-between;gap:12px;color:#829087;font-size:7.5px}.toolbar{max-width:850px;margin:10px auto;text-align:right}.toolbar button{border:0;border-radius:7px;padding:10px 15px;background:#17483d;color:#fff;font-weight:700;cursor:pointer}@media print{body{background:#fff}.sheet{width:100%;max-width:none;margin:0;padding:0;border:0;box-shadow:none}.toolbar{display:none}.section,.item,.signature{break-inside:avoid}}@media(max-width:650px){.sheet{margin:0;padding:18px}.grid{grid-template-columns:1fr}.item.full{grid-column:auto}.title-row{align-items:flex-start;flex-direction:column}.doc-tag{text-align:left}}
@@ -340,7 +380,13 @@ function printRequestDocument(request, stage = 'administrador') {
   <div class="item full"><span class="label">Observaciones de Recursos Humanos</span><div class="value reason">${safe(request.hr_notes)}</div></div></div></section>
   <section class="section"><h2>04 · Firmas de conformidad</h2><div class="signatures">${signatures('Firma del colaborador',request.employee_signature)}${signatures('Firma del capataz',request.foreman_signature)}</div></section>
   <footer class="footer"><span>AGROINDUSTRIAS CAYO BLANCO · SOLICITUDES CB</span><span>Documento generado para uso administrativo</span></footer></main></body></html>`;
-  w.document.open(); w.document.write(html); w.document.close();
+  return html;
+}
+
+function printRequestDocument(request, stage = 'administrador') {
+  const w = window.open('', '_blank', 'width=980,height=820');
+  if (!w) { alert('Permite las ventanas emergentes para abrir la vista de impresión.'); return; }
+  w.document.open(); w.document.write(buildRequestDocumentHtml(request, stage)); w.document.close();
   w.onload = () => { w.focus(); };
 }
 
