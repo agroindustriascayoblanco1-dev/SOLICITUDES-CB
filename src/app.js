@@ -237,12 +237,63 @@ function openHrRequests() {
     <section class="hr-section-intro"><div><span class="eyebrow">CENTRO DE CONTROL · ÁREA 02</span><h2>Solicitudes</h2><p class="muted">Revisa, aprueba o rechaza solicitudes, consulta documentos, descarga comprobantes y comunica la decisión al colaborador.</p></div><button id="hr-requests-back" class="secondary-btn" type="button">← Panel principal</button></section>
     <section class="stats-grid"><article class="stat-card"><span class="stat-label">Solicitudes registradas</span><strong>${currentRequests.length}</strong><small>Registros disponibles</small></article><article class="stat-card"><span class="stat-label">Pendientes de RR. HH.</span><strong>${pendingCount}</strong><small>Requieren decisión final</small></article><article class="stat-card"><span class="stat-label">Aprobadas</span><strong>${currentRequests.filter(r=>r.status==='aprobada').length}</strong><small>Con decisión final</small></article></section>
     <section class="hr-request-actions"><div><b>Bandeja de revisión final</b><small>Solicitudes que ya cuentan con aprobación del administrador.</small></div><button id="hr-open-inbox" class="primary-btn" type="button">Revisar pendientes (${pendingCount}) →</button><button id="hr-export-requests" class="secondary-btn" type="button">Descargar listado CSV</button></section>
+    <section class="table-card" style="padding:18px;margin-bottom:16px">
+      <div class="table-heading"><div><h3>Acciones masivas por número de solicitud</h3><p class="muted">Indica el primer y último número. Se procesarán únicamente las solicitudes que existan dentro del rango.</p></div></div>
+      <div class="form-grid">
+        <div class="field"><label for="hr-range-from">Desde el número</label><input id="hr-range-from" type="number" min="1" step="1" placeholder="Ej. 100"></div>
+        <div class="field"><label for="hr-range-to">Hasta el número</label><input id="hr-range-to" type="number" min="1" step="1" placeholder="Ej. 150"></div>
+      </div>
+      <div class="form-actions" style="justify-content:flex-start;flex-wrap:wrap">
+        <button id="hr-range-pdf" class="primary-btn" type="button">Preparar PDF por solicitud</button>
+        <button id="hr-range-trash" class="secondary-btn" type="button">Enviar rango a papelera</button>
+      </div>
+      <div id="hr-range-result" class="form-message" role="status"></div>
+    </section>
     <section class="table-card"><div class="table-heading"><div><h3>Control de solicitudes</h3><p class="muted">Consulta el estado, descarga el detalle o envía el aviso por WhatsApp cuando exista una decisión final.</p></div><button id="hr-refresh-requests" class="secondary-btn" type="button">↻ Actualizar</button></div><div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th><th>Documento</th><th>Notificación</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="empty-state">Todavía no hay solicitudes registradas.</td></tr>'}</tbody></table></div></section>`);
   document.querySelector('#hr-requests-back').addEventListener('click', () => renderShell());
   document.querySelector('#hr-open-inbox').addEventListener('click', openHrInbox);
   document.querySelector('#hr-refresh-requests').addEventListener('click', loadRequests);
   document.querySelectorAll('.hr-view-request').forEach(b => b.addEventListener('click', () => openHrRequestDetail(b.dataset.id)));
   document.querySelectorAll('.hr-trash-request').forEach(b => b.addEventListener('click', () => moveToTrash('request', b.dataset.id, '¿Enviar esta solicitud a la papelera? Podrás restaurarla después.')));
+  const rangeSelection = () => {
+    const from = Number(document.querySelector('#hr-range-from').value);
+    const to = Number(document.querySelector('#hr-range-to').value);
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from) {
+      alert('Ingresa un rango válido: el número inicial debe ser menor o igual al final.');
+      return null;
+    }
+    const selected = currentRequests.filter(r => Number(r.request_number) >= from && Number(r.request_number) <= to).sort((a,b)=>Number(a.request_number)-Number(b.request_number));
+    if (!selected.length) { alert('No se encontraron solicitudes dentro de ese rango.'); return null; }
+    return selected;
+  };
+  document.querySelector('#hr-range-pdf').addEventListener('click', () => {
+    const selected = rangeSelection(); if (!selected) return;
+    const result = document.querySelector('#hr-range-result');
+    if (!confirm('Se abrirá un documento de impresión independiente por cada una de las ' + selected.length + ' solicitudes encontradas. Desde cada ventana podrás guardar su PDF. ¿Continuar?')) return;
+    let opened = 0;
+    selected.forEach((request, index) => {
+      const timer = setTimeout(() => {
+        printRequestDocument(request, 'rrhh');
+        opened++;
+        result.textContent = 'Preparadas ' + opened + ' de ' + selected.length + ' solicitudes. Guarda cada ventana como PDF antes de cerrarla.';
+        result.classList.add('visible');
+      }, index * 450);
+    });
+  });
+  document.querySelector('#hr-range-trash').addEventListener('click', async () => {
+    const selected = rangeSelection(); if (!selected) return;
+    if (!confirm('¿Enviar ' + selected.length + ' solicitudes (' + selected[0].request_number + ' a ' + selected[selected.length-1].request_number + ') a la papelera? Podrás restaurarlas desde Papelera.')) return;
+    const button = document.querySelector('#hr-range-trash'), result = document.querySelector('#hr-range-result');
+    button.disabled = true; result.textContent = 'Enviando solicitudes a la papelera…'; result.classList.add('visible');
+    let moved = 0, failed = [];
+    for (const request of selected) {
+      const { data, error } = await supabase.functions.invoke('permit-trash', { body: { action: 'trash', entityType: 'request', entityId: request.id } });
+      if (!error && data?.ok) moved++; else failed.push(request.request_number);
+    }
+    await loadRequests();
+    result.textContent = 'Enviadas a la papelera: ' + moved + '. ' + (failed.length ? 'No se pudieron procesar: ' + failed.join(', ') + '.' : 'Todas se procesaron correctamente.');
+    result.classList.add('visible'); button.disabled = false;
+  });
   document.querySelector('#hr-export-requests').addEventListener('click', () => {
     const headers=['Numero','Codigo','Colaborador','Tipo','Motivo','Fecha inicio','Fecha final','Estado','Telefono','Observaciones RRHH'];
     const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
