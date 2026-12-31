@@ -276,10 +276,13 @@ function openHrRequests() {
     result.classList.add('visible');
     let frame;
     try {
-      const [{ default: html2pdf }, { default: JSZip }] = await Promise.all([
-        import('https://esm.sh/html2pdf.js@0.10.3'),
-        import('https://esm.sh/jszip@3.10.1')
+      const [html2pdfModule, jszipModule] = await Promise.all([
+        import('https://esm.sh/html2pdf.js@0.10.3?bundle'),
+        import('https://esm.sh/jszip@3.10.1?bundle')
       ]);
+      const html2pdf = [html2pdfModule.default, html2pdfModule.default?.default, html2pdfModule.html2pdf].find(value => typeof value === 'function');
+      const JSZip = [jszipModule.default, jszipModule.default?.default, jszipModule].find(value => typeof value === 'function');
+      if (!html2pdf || !JSZip) throw new Error('No se pudieron cargar los módulos para crear PDF y ZIP.');
       frame = document.createElement('iframe');
       frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1000px;height:1400px;border:0;visibility:hidden';
       document.body.appendChild(frame);
