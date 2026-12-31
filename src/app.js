@@ -743,8 +743,9 @@ async function openRequestForm() {
           <div class="field"><label for="permission-days">Días completos solicitados *</label><input id="permission-days" name="permission_days" type="number" min="0" max="30" step="0.5" value="0" required><small>Si solo solicitas horas, deja este valor en 0.</small></div>
           <div class="field"><label for="permission-hours">Horas solicitadas *</label><input id="permission-hours" name="permission_hours" type="number" min="0" max="8" step="0.5" value="0" required><small>Para permisos por horas o pases de salida. Si no aplica, indica 0.</small></div>
           <div class="field"><label for="departure-time">Hora de salida</label><input id="departure-time" name="departure_time" type="time"><small>Completa si solicitas tiempo compensatorio o pase de salida.</small></div>
+          <div class="field"><label for="start-time">Hora de inicio</label><input id="start-time" name="start_time" type="time" value="07:00" required><small>Por defecto, 7:00 a. m. Puedes modificarla.</small></div>
           <div class="field"><label for="start-date">Fecha de inicio *</label><input id="start-date" name="start_date" type="date" required></div>
-          <div class="field"><label for="end-date">Fecha final *</label><input id="end-date" name="end_date" type="date" required></div>
+          <div class="field"><label for="end-date">Fecha final *</label><input id="end-date" name="end_date" type="date" readonly required><small>Se calcula automáticamente según la fecha de inicio y los días solicitados.</small></div>
         </div>
         <div class="form-section-title"><span>04</span><div><b>Medio de contacto durante la ausencia</b><small>¿Cómo podemos comunicarnos contigo en caso de urgencia?</small></div></div>
         <div class="form-grid">
@@ -780,6 +781,19 @@ async function openRequestForm() {
     document.querySelector('#employee-phone').value=e?.employee_phone||'';
     if(e) search.value=e.display_name+' · '+e.employee_code;
   });
+  const startDateInput=document.querySelector('#start-date'),endDateInput=document.querySelector('#end-date'),daysInput=document.querySelector('#permission-days'),hoursInput=document.querySelector('#permission-hours');
+  const updateEndDate=()=>{
+    const startValue=startDateInput.value,daysValue=Number(daysInput.value||0);
+    if(!startValue){endDateInput.value='';return;}
+    const startDay=new Date(startValue+'T12:00:00');
+    const calendarDays=daysValue>0?Math.max(1,Math.ceil(daysValue)):1;
+    startDay.setDate(startDay.getDate()+calendarDays-1);
+    endDateInput.value=[startDay.getFullYear(),String(startDay.getMonth()+1).padStart(2,'0'),String(startDay.getDate()).padStart(2,'0')].join('-');
+  };
+  startDateInput.addEventListener('change',updateEndDate);
+  daysInput.addEventListener('input',updateEndDate);
+  hoursInput.addEventListener('input',()=>{if(Number(daysInput.value||0)===0)updateEndDate();});
+  updateEndDate();
   const reasonSelect=document.querySelector('#leave-type'),medicalField=document.querySelector('#medical-attachment-field');
   reasonSelect.addEventListener('change',()=>{medicalField.hidden=reasonSelect.value!=='Cita médica';if(medicalField.hidden)document.querySelector('#medical-attachment').value='';});
   const contact=document.querySelector('#contact-method'),otherField=document.querySelector('#contact-other-field'),otherInput=document.querySelector('#contact-other');
@@ -848,7 +862,7 @@ async function submitRequest(event, pads) {
     contact_method:values.get('contact_method'),contact_other:values.get('contact_other')||null,
     created_by:currentProfile.user_id,administrator_id:values.get('administrator'),
     leave_type:values.get('leave_type'),reason:String(values.get('reason')||'').trim(),
-    start_date:start,end_date:end,start_time:null,end_time:null,is_full_day:hours===0,
+    start_date:start,end_date:end,start_time:values.get('start_time')||'07:00',end_time:null,is_full_day:hours===0,
     employee_signature:pads['employee-signature'].data(),foreman_signature:pads['foreman-signature'].data(),
     status:'pendiente_administrador'
   };
