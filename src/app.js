@@ -174,17 +174,65 @@ function openHrAdministration() {
       <button id="employee-directory" class="hr-tool-card" type="button"><span class="hr-tool-icon">▦</span><b>Directorio de colaboradores</b><small>Actualizar y mantener los datos del personal.</small><span class="hr-tool-action">Abrir directorio →</span></button>
       <button id="manage-users" class="hr-tool-card" type="button"><span class="hr-tool-icon">＋</span><b>Administrar empleados y usuarios</b><small>Crear accesos y realizar cargas masivas de usuarios.</small><span class="hr-tool-action">Administrar usuarios →</span></button>
       <button id="admin-users" class="hr-tool-card" type="button"><span class="hr-tool-icon">⌑</span><b>Administrar PIN</b><small>Restablecer credenciales de acceso de los colaboradores.</small><span class="hr-tool-action">Gestionar PIN →</span></button>
+      <button id="hr-trash" class="hr-tool-card" type="button"><span class="hr-tool-icon">▤</span><b>Papelera</b><small>Recuperar solicitudes y usuarios, o eliminarlos definitivamente.</small><span class="hr-tool-action">Abrir papelera →</span></button>
     </section>`);
   document.querySelector('#hr-admin-back').addEventListener('click', () => renderShell());
   document.querySelector('#employee-directory').addEventListener('click', openEmployeeDirectory);
   document.querySelector('#manage-users').addEventListener('click', openUserForm);
   document.querySelector('#admin-users').addEventListener('click', openUserAdmin);
+  document.querySelector('#hr-trash').addEventListener('click', openHrTrash);
+}
+
+
+async function moveToTrash(entityType, entityId, promptText) {
+  if (currentProfile?.role !== 'rrhh' || !confirm(promptText)) return false;
+  const { data, error } = await supabase.functions.invoke('permit-trash', { body: { action: 'trash', entityType, entityId } });
+  if (error || !data?.ok) { alert(data?.error || 'No se pudo enviar el elemento a la papelera.'); return false; }
+  await loadRequests();
+  return true;
+}
+
+async function openHrTrash() {
+  if (currentProfile?.role !== 'rrhh') return;
+  const { data, error } = await supabase.from('permit_trash')
+    .select('id, entity_type, entity_id, payload, deleted_at').order('deleted_at', { ascending: false });
+  if (error) { renderShell('<div class="notice error">No se pudo cargar la papelera. Verifica el acceso de RR. HH.</div>'); return; }
+  const items = data || [];
+  const requests = items.filter(x => x.entity_type === 'request');
+  const users = items.filter(x => x.entity_type === 'user');
+  const format = item => item.entity_type === 'request'
+    ? { title: 'Solicitud #' + (item.payload?.request?.request_number ?? '—'), detail: (item.payload?.request?.employee_name_snapshot || 'Colaborador') + ' · ' + (item.payload?.request?.leave_type || '') }
+    : { title: item.payload?.profile?.full_name || 'Usuario', detail: (item.payload?.profile?.employee_code || '') + ' · ' + (roleNames[item.payload?.profile?.role] || item.payload?.profile?.role || 'Usuario') };
+  const row = item => { const meta = format(item); return `<tr><td><b>${esc(meta.title)}</b><br><small>${esc(meta.detail)}</small></td><td>${new Date(item.deleted_at).toLocaleString('es-HN')}</td><td><div class="heading-actions"><button class="secondary-btn restore-trash" data-id="${item.id}" data-type="${item.entity_type}" data-entity="${item.entity_id}" type="button">Restaurar</button><button class="secondary-btn purge-trash" data-id="${item.id}" data-type="${item.entity_type}" data-entity="${item.entity_id}" type="button">Eliminar definitivamente</button></div></td></tr>`; };
+  renderShell(`
+    <section class="form-card">
+      <div class="form-card-heading"><div><span class="eyebrow">ADMINISTRACIÓN · RR. HH.</span><h2>Papelera</h2><p class="muted">Los elementos enviados aquí dejan de aparecer en sus listados habituales. Puedes restaurarlos o eliminarlos definitivamente.</p></div><button id="back-trash" class="secondary-btn" type="button">← Volver</button></div>
+      <section class="table-card"><div class="table-heading"><div><h3>Solicitudes (${requests.length})</h3><p class="muted">Solicitudes retiradas de la bandeja de RR. HH.</p></div></div><div class="table-wrap"><table><thead><tr><th>Elemento</th><th>Fecha de eliminación</th><th>Acciones</th></tr></thead><tbody>${requests.map(row).join('') || '<tr><td colspan="3" class="empty-state">No hay solicitudes en la papelera.</td></tr>'}</tbody></table></div></section>
+      <section class="table-card"><div class="table-heading"><div><h3>Usuarios (${users.length})</h3><p class="muted">Accesos desactivados temporalmente.</p></div></div><div class="table-wrap"><table><thead><tr><th>Usuario</th><th>Fecha de eliminación</th><th>Acciones</th></tr></thead><tbody>${users.map(row).join('') || '<tr><td colspan="3" class="empty-state">No hay usuarios en la papelera.</td></tr>'}</tbody></table></div></section>
+      <div id="trash-message" class="form-message" role="status"></div>
+    </section>`);
+  document.querySelector('#back-trash').addEventListener('click', openHrAdministration);
+  document.querySelectorAll('.restore-trash').forEach(button => button.addEventListener('click', async () => {
+    if (!confirm('¿Restaurar este elemento?')) return;
+    button.disabled = true;
+    const { data: result, error: actionError } = await supabase.functions.invoke('permit-trash', { body: { action: 'restore', entityType: button.dataset.type, entityId: button.dataset.entity } });
+    if (actionError || !result?.ok) { alert(result?.error || 'No se pudo restaurar.'); button.disabled = false; return; }
+    await loadRequests(); openHrTrash();
+  }));
+  document.querySelectorAll('.purge-trash').forEach(button => button.addEventListener('click', async () => {
+    const type = button.dataset.type === 'user' ? 'usuario y su acceso' : 'solicitud y su bitácora';
+    if (!confirm('Esta acción es irreversible. Se eliminará definitivamente el ' + type + '. ¿Deseas continuar?')) return;
+    button.disabled = true;
+    const { data: result, error: actionError } = await supabase.functions.invoke('permit-trash', { body: { action: 'purge', entityType: button.dataset.type, entityId: button.dataset.entity } });
+    if (actionError || !result?.ok) { alert(result?.error || 'No se pudo eliminar definitivamente.'); button.disabled = false; return; }
+    await loadRequests(); openHrTrash();
+  }));
 }
 
 function openHrRequests() {
   if (currentProfile?.role !== 'rrhh') return;
   const pendingCount = currentRequests.filter(r => ['pendiente_rrhh','pendiente_administrador'].includes(r.status)).length;
-  const rows = currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b><br><small>${esc(r.employee_code)}</small></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td><td><button class="secondary-btn hr-view-request" data-id="${r.id}" type="button">Ver / Descargar</button></td><td>${r.employee_phone && ['aprobada','rechazada_rrhh','rechazada_administrador'].includes(r.status) ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(r.employee_phone.replace(/\\D/g,''))}?text=${encodeURIComponent('Hola '+r.employee_name_snapshot+', tu solicitud #'+r.request_number+' ha sido '+(r.status==='aprobada'?'APROBADA':'RECHAZADA')+'. Para más información, comunícate con Recursos Humanos.') }">Enviar aviso</a>` : '<span class="muted">Disponible al finalizar</span>'}</td></tr>`).join('');
+  const rows = currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b><br><small>${esc(r.employee_code)}</small></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td><td><div class="heading-actions"><button class="secondary-btn hr-view-request" data-id="${r.id}" type="button">Ver / Descargar</button><button class="secondary-btn hr-trash-request" data-id="${r.id}" type="button">Papelera</button></div></td><td>${r.employee_phone && ['aprobada','rechazada_rrhh','rechazada_administrador'].includes(r.status) ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(r.employee_phone.replace(/\\D/g,''))}?text=${encodeURIComponent('Hola '+r.employee_name_snapshot+', tu solicitud #'+r.request_number+' ha sido '+(r.status==='aprobada'?'APROBADA':'RECHAZADA')+'. Para más información, comunícate con Recursos Humanos.') }">Enviar aviso</a>` : '<span class="muted">Disponible al finalizar</span>'}</td></tr>`).join('');
   renderShell(`
     <section class="hr-section-intro"><div><span class="eyebrow">CENTRO DE CONTROL · ÁREA 02</span><h2>Solicitudes</h2><p class="muted">Revisa, aprueba o rechaza solicitudes, consulta documentos, descarga comprobantes y comunica la decisión al colaborador.</p></div><button id="hr-requests-back" class="secondary-btn" type="button">← Panel principal</button></section>
     <section class="stats-grid"><article class="stat-card"><span class="stat-label">Solicitudes registradas</span><strong>${currentRequests.length}</strong><small>Registros disponibles</small></article><article class="stat-card"><span class="stat-label">Pendientes de RR. HH.</span><strong>${pendingCount}</strong><small>Requieren decisión final</small></article><article class="stat-card"><span class="stat-label">Aprobadas</span><strong>${currentRequests.filter(r=>r.status==='aprobada').length}</strong><small>Con decisión final</small></article></section>
@@ -194,6 +242,7 @@ function openHrRequests() {
   document.querySelector('#hr-open-inbox').addEventListener('click', openHrInbox);
   document.querySelector('#hr-refresh-requests').addEventListener('click', loadRequests);
   document.querySelectorAll('.hr-view-request').forEach(b => b.addEventListener('click', () => openHrRequestDetail(b.dataset.id)));
+  document.querySelectorAll('.hr-trash-request').forEach(b => b.addEventListener('click', () => moveToTrash('request', b.dataset.id, '¿Enviar esta solicitud a la papelera? Podrás restaurarla después.')));
   document.querySelector('#hr-export-requests').addEventListener('click', () => {
     const headers=['Numero','Codigo','Colaborador','Tipo','Motivo','Fecha inicio','Fecha final','Estado','Telefono','Observaciones RRHH'];
     const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
@@ -323,7 +372,8 @@ async function openUserAdmin() {
   const draw = filter => {
     const q = filter.toLowerCase();
     body.innerHTML = users.filter(u => (u.employee_code + ' ' + u.full_name).toLowerCase().includes(q)).map(u => `
-      <tr><td>${esc(u.employee_code || '—')}</td><td><b>${esc(u.full_name)}</b></td><td>${esc(roleNames[u.role] || u.role)}</td><td>${u.is_active ? 'Activo' : 'Inactivo'}</td><td><button class="secondary-btn reset-user" data-code="${esc(u.employee_code)}" type="button" ${u.is_active ? '' : 'disabled'}>Restablecer PIN</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty-state">No hay coincidencias.</td></tr>';
+      <tr><td>${esc(u.employee_code || '—')}</td><td><b>${esc(u.full_name)}</b></td><td>${esc(roleNames[u.role] || u.role)}</td><td>${u.is_active ? 'Activo' : 'Inactivo'}</td><td><div class="heading-actions"><button class="secondary-btn reset-user" data-code="${esc(u.employee_code)}" type="button" ${u.is_active ? '' : 'disabled'}>Restablecer PIN</button><button class="secondary-btn trash-user" data-id="${u.user_id}" type="button" ${u.is_active ? '' : 'disabled'}>Papelera</button></div></td></tr>`).join('') || '<tr><td colspan="5" class="empty-state">No hay coincidencias.</td></tr>';
+    body.querySelectorAll('.trash-user').forEach(button => button.addEventListener('click', () => moveToTrash('user', button.dataset.id, '¿Enviar este usuario a la papelera? Se desactivará su acceso y podrás restaurarlo después.').then(() => openUserAdmin())));
     body.querySelectorAll('.reset-user').forEach(button => button.addEventListener('click', async () => {
       const user = users.find(u => u.employee_code === button.dataset.code);
       const pin = String(10000000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 90000000));
