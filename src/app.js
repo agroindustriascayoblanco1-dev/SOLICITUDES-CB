@@ -290,13 +290,15 @@ function openHrRequests() {
         script.onerror = () => reject(new Error('No se pudo cargar ' + globalName + '. Revisa la conexión a internet.'));
         document.head.appendChild(script);
       });
-      const [html2pdf, JSZip] = await Promise.all([
-        loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js', 'html2pdf'),
+      const [html2canvas, jsPDF, JSZip] = await Promise.all([
+        loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js', 'html2canvas'),
+        loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js', 'jspdf'),
         loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip')
       ]);
+      const PDF = jsPDF.jsPDF || jsPDF;
       frame = document.createElement('iframe');
-      // Preparar cada solicitud con las mismas reglas @media print del documento de impresión.
-      frame.style.cssText = 'position:fixed;left:0;top:0;width:710px;height:2400px;border:0;opacity:0.01;pointer-events:none;z-index:-1';
+      // Renderizar el mismo HTML de impresión y colocar la página completa en A4 sin recortes de html2pdf.
+      frame.style.cssText = 'position:fixed;left:0;top:0;width:794px;height:2400px;border:0;opacity:0.01;pointer-events:none;z-index:-1';
       document.body.appendChild(frame);
       const zip = new JSZip();
       for (let index = 0; index < selected.length; index++) {
@@ -313,22 +315,24 @@ function openHrRequests() {
         await Promise.all(Array.from(doc.images).map(img => img.complete ? Promise.resolve() : new Promise(resolve => { img.onload = resolve; img.onerror = resolve; })));
         const element = doc.querySelector('.sheet');
         if (!element) throw new Error('No se pudo preparar la solicitud #' + request.request_number + '.');
-        // Equivalente exacto de @media print: ancho del área útil A4, sin márgenes/padding extra.
-        element.style.width = '100%';
-        element.style.maxWidth = 'none';
-        element.style.margin = '0';
-        element.style.padding = '0';
-        element.style.border = '0';
-        element.style.boxShadow = 'none';
-        element.style.boxSizing = 'border-box';
-        element.style.transform = 'none';
-        const blob = await html2pdf().set({
-          margin: [10, 11, 10, 11],
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0, windowWidth: 710, windowHeight: Math.max(1200, element.scrollHeight) },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-          pagebreak: { mode: ['css', 'legacy'], avoid: ['.masthead', '.title-row', '.item', '.signature'] }
-        }).from(element).outputPdf('blob');
+        // Aplicar las reglas de @media print del documento original.
+        element.style.width = '100%'; element.style.maxWidth = 'none';
+        element.style.margin = '0'; element.style.padding = '0';
+        element.style.border = '0'; element.style.boxShadow = 'none';
+        element.style.boxSizing = 'border-box'; element.style.transform = 'none';
+        const canvas = await html2canvas(element, {
+          scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false,
+          width: element.scrollWidth, height: element.scrollHeight,
+          windowWidth: 794, windowHeight: Math.max(1200, element.scrollHeight),
+          scrollX: 0, scrollY: 0
+        });
+        const pdf = new PDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+        const pageWidth = 188, pageHeight = 277;
+        const ratio = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
+        const drawWidth = canvas.width * ratio, drawHeight = canvas.height * ratio;
+        const x = (210 - drawWidth) / 2, y = 10;
+        pdf.addImage(canvas.toDataURL('image/jpeg', 0.98), 'JPEG', x, y, drawWidth, drawHeight, undefined, 'FAST');
+        const blob = pdf.output('blob');
         zip.file('Solicitud-' + request.request_number + '.pdf', blob);
         result.textContent = 'Generando PDF ' + (index + 1) + ' de ' + selected.length + '…';
       }
