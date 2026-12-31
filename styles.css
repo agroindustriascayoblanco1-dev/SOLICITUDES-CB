@@ -1115,3 +1115,36 @@ tbody tr:hover{background:#f9fbfe}.request-no{color:var(--cb-blue-dark)}
   .audit-timeline { background:#fbfcfe!important;border:1px solid #e1e8f1!important;border-radius:12px!important; }
   .footer { color:#96a2b1!important; }
 }
+
+
+/* LOGIN MÓVIL · MISMA IDENTIDAD CORPORATIVA DE ESCRITORIO */
+@media (max-width:640px) {
+  .login-layout {
+    min-height:100svh!important;display:flex!important;flex-direction:column!important;justify-content:center!important;
+    padding:clamp(22px,6vh,54px) 18px!important;
+    background:radial-gradient(ellipse at 92% 3%,rgba(16,199,196,.09),transparent 32%),linear-gradient(145deg,#f4f6fa 0%,#edf2fa 100%)!important;
+  }
+  .login-aside { display:none!important; }
+  .login-panel { display:flex!important;flex:0 1 auto!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:0!important;padding:0!important;background:transparent!important; }
+  .login-card { display:block!important;width:100%!important;max-width:460px!important;padding:clamp(23px,6vw,34px)!important;margin:0 auto!important;background:rgba(255,255,255,.97)!important;border:1px solid #dfe6ef!important;border-radius:20px!important;box-shadow:0 18px 48px rgba(17,33,53,.09),0 3px 10px rgba(17,33,53,.035)!important; }
+  .mobile-brand { display:flex!important;align-items:center!important;gap:13px!important;margin:0 0 34px!important;padding:0 0 23px!important;border-bottom:1px solid #e9edf3!important; }
+  .mobile-brand .brand-mark { display:grid!important;place-items:center!important;width:48px!important;height:48px!important;flex:0 0 48px!important;border-radius:14px!important;background:linear-gradient(145deg,#2176f7,#155bd0)!important;color:#fff!important;font:800 16px "Manrope",sans-serif!important;box-shadow:0 7px 16px rgba(33,118,247,.2)!important; }
+  .mobile-brand strong { color:#172d46!important;font:800 20px/1.2 "Manrope",sans-serif!important;letter-spacing:-.55px!important; }
+  .login-card>.eyebrow { display:inline-block!important;margin:0 0 7px!important;color:#2176f7!important;font-size:10px!important;font-weight:800!important;letter-spacing:1.8px!important; }
+  .login-card h2 { margin:7px 0 9px!important;color:#17283d!important;font:800 clamp(27px,7vw,34px)/1.14 "Manrope",sans-serif!important;letter-spacing:-1.1px!important; }
+  .login-card>.muted { margin:0 0 25px!important;color:#748297!important;font-size:13px!important;line-height:1.65!important; }
+  .login-card>label { display:block!important;margin:19px 0 8px!important;color:#42566f!important;font-size:11px!important;font-weight:750!important; }
+  .login-card input { display:block!important;width:100%!important;height:52px!important;padding:0 15px!important;border:1px solid #d8e1ec!important;border-radius:10px!important;background:#fbfcfe!important;color:#1d3048!important;font-size:16px!important;box-shadow:inset 0 1px 2px rgba(17,33,53,.025)!important; }
+  .login-card input::placeholder { color:#a0aab7!important; }
+  .login-card input:focus { border-color:#6ea4f8!important;background:#fff!important;box-shadow:0 0 0 3px rgba(33,118,247,.12)!important;outline:none!important; }
+  .login-card .primary-btn { display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:52px!important;height:52px!important;margin:25px 0 0!important;border:0!important;border-radius:10px!important;background:linear-gradient(105deg,#2176f7,#1768e5)!important;color:#fff!important;font:750 13px "Inter",sans-serif!important;box-shadow:0 8px 18px rgba(33,118,247,.2)!important; }
+  .login-card .primary-btn span { font-size:17px!important; }
+  .login-card .login-note { margin:19px 0 0!important;color:#8290a0!important;font-size:10px!important;line-height:1.6!important; }
+  .login-card .form-message { padding:10px 12px!important;border-radius:9px!important;background:#fff0ee!important;border:1px solid #f2d8d4!important;line-height:1.5!important; }
+}
+@media (max-width:380px) {
+  .login-layout { padding:18px 12px!important; }
+  .login-card { padding:21px 17px!important;border-radius:17px!important; }
+  .mobile-brand { margin-bottom:27px!important;padding-bottom:18px!important; }
+  .mobile-brand strong { font-size:18px!important; }
+}
