@@ -295,8 +295,8 @@ function openHrRequests() {
         loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip')
       ]);
       frame = document.createElement('iframe');
-      // Mantener el iframe dentro del viewport: html2canvas recortaba el contenido al capturar un iframe desplazado fuera de pantalla.
-      frame.style.cssText = 'position:fixed;left:0;top:0;width:760px;height:2200px;border:0;opacity:0;pointer-events:none;z-index:-1';
+      // Preparar cada solicitud con las mismas reglas @media print del documento de impresión.
+      frame.style.cssText = 'position:fixed;left:0;top:0;width:710px;height:2400px;border:0;opacity:0.01;pointer-events:none;z-index:-1';
       document.body.appendChild(frame);
       const zip = new JSZip();
       for (let index = 0; index < selected.length; index++) {
@@ -308,20 +308,24 @@ function openHrRequests() {
           if (doc.readyState === 'complete') resolve();
           else frame.onload = resolve;
         });
-        const element = frame.contentDocument.querySelector('.sheet');
+        const doc = frame.contentDocument;
+        if (doc.fonts?.ready) await doc.fonts.ready;
+        await Promise.all(Array.from(doc.images).map(img => img.complete ? Promise.resolve() : new Promise(resolve => { img.onload = resolve; img.onerror = resolve; })));
+        const element = doc.querySelector('.sheet');
         if (!element) throw new Error('No se pudo preparar la solicitud #' + request.request_number + '.');
-        // Conservar el CSS original de pantalla, igual al documento que se abre para imprimir.
-        element.style.width = 'auto';
-        element.style.maxWidth = '850px';
-        element.style.margin = '18px auto';
-        element.style.padding = '24px 28px';
-        element.style.border = '1px solid #e0e7e1';
+        // Equivalente exacto de @media print: ancho del área útil A4, sin márgenes/padding extra.
+        element.style.width = '100%';
+        element.style.maxWidth = 'none';
+        element.style.margin = '0';
+        element.style.padding = '0';
+        element.style.border = '0';
         element.style.boxShadow = 'none';
+        element.style.boxSizing = 'border-box';
         element.style.transform = 'none';
         const blob = await html2pdf().set({
           margin: [10, 11, 10, 11],
           image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0, windowWidth: 760 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0, windowWidth: 710, windowHeight: Math.max(1200, element.scrollHeight) },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['css', 'legacy'], avoid: ['.masthead', '.title-row', '.item', '.signature'] }
         }).from(element).outputPdf('blob');
