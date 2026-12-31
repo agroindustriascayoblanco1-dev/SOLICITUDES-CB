@@ -276,13 +276,24 @@ function openHrRequests() {
     result.classList.add('visible');
     let frame;
     try {
-      const [html2pdfModule, jszipModule] = await Promise.all([
-        import('https://esm.sh/html2pdf.js@0.10.3?bundle'),
-        import('https://esm.sh/jszip@3.10.1?bundle')
+      const loadExternalScript = (src, globalName) => new Promise((resolve, reject) => {
+        if (window[globalName]) { resolve(window[globalName]); return; }
+        const existing = document.querySelector('script[data-library-src="' + src + '"]');
+        if (existing) {
+          existing.addEventListener('load', () => window[globalName] ? resolve(window[globalName]) : reject(new Error('La librería no quedó disponible: ' + globalName)), { once: true });
+          existing.addEventListener('error', () => reject(new Error('No se pudo cargar ' + globalName)), { once: true });
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = src; script.async = true; script.dataset.librarySrc = src;
+        script.onload = () => window[globalName] ? resolve(window[globalName]) : reject(new Error('La librería no quedó disponible: ' + globalName));
+        script.onerror = () => reject(new Error('No se pudo cargar ' + globalName + '. Revisa la conexión a internet.'));
+        document.head.appendChild(script);
+      });
+      const [html2pdf, JSZip] = await Promise.all([
+        loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js', 'html2pdf'),
+        loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip')
       ]);
-      const html2pdf = [html2pdfModule.default, html2pdfModule.default?.default, html2pdfModule.html2pdf].find(value => typeof value === 'function');
-      const JSZip = [jszipModule.default, jszipModule.default?.default, jszipModule].find(value => typeof value === 'function');
-      if (!html2pdf || !JSZip) throw new Error('No se pudieron cargar los módulos para crear PDF y ZIP.');
       frame = document.createElement('iframe');
       frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1000px;height:1400px;border:0;visibility:hidden';
       document.body.appendChild(frame);
