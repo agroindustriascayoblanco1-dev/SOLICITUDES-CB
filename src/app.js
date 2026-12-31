@@ -271,14 +271,12 @@ function openHrRequests() {
     const result = document.querySelector('#hr-range-result');
     if (!confirm('Se abrirá un documento de impresión independiente por cada una de las ' + selected.length + ' solicitudes encontradas. Desde cada ventana podrás guardar su PDF. ¿Continuar?')) return;
     let opened = 0;
-    selected.forEach((request, index) => {
-      const timer = setTimeout(() => {
-        printRequestDocument(request, 'rrhh');
-        opened++;
-        result.textContent = 'Preparadas ' + opened + ' de ' + selected.length + ' solicitudes. Guarda cada ventana como PDF antes de cerrarla.';
-        result.classList.add('visible');
-      }, index * 450);
+    selected.forEach(request => {
+      printRequestDocument(request, 'rrhh');
+      opened++;
     });
+    result.textContent = 'Se intentaron abrir ' + opened + ' documentos independientes. Si el navegador bloqueó ventanas emergentes, permite las ventanas emergentes de Solicitudes CB y vuelve a intentarlo. Guarda cada documento como PDF.';
+    result.classList.add('visible');
   });
   document.querySelector('#hr-range-trash').addEventListener('click', async () => {
     const selected = rangeSelection(); if (!selected) return;
