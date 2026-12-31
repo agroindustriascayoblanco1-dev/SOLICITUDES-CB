@@ -760,6 +760,10 @@ async function openRequestForm() {
         <div class="form-actions"><button id="cancel-request" type="button" class="secondary-btn">Cancelar</button><button id="submit-request" type="submit" class="primary-btn" ${!employees.length||!administrators.length?'disabled':''}>Enviar a administrador →</button></div>
       </form>
     </section>`);
+  // En modo de creación se deja únicamente el formulario, sin resumen ni bandeja detrás.
+  document.querySelector('.welcome-row')?.remove();
+  document.querySelector('.stats-grid')?.remove();
+  document.querySelector('.main-content > .table-card')?.remove();
   document.querySelector('#back-dashboard').addEventListener('click',()=>renderShell());
   document.querySelector('#cancel-request').addEventListener('click',()=>renderShell());
   const employeeSelect=document.querySelector('#employee'), search=document.querySelector('#employee-search');
