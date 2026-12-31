@@ -11,6 +11,7 @@ let currentRequests = [];
 let employees = [];
 let administrators = [];
 let requestsRealtimeChannel = null;
+let capatazVisibilityTimer = null;
 
 const roleNames = { capataz: 'Capataz', administrador: 'Administrador', rrhh: 'Recursos Humanos' };
 const statusNames = {
@@ -112,6 +113,14 @@ function renderShell(extra = '') {
   const p = currentProfile;
   // El capataz solo conserva visibilidad de sus solicitudes durante los primeros 10 minutos.
   const visibleRequests = p.role === 'capataz' ? currentRequests.filter(r => r.created_by === p.user_id && Date.now() - new Date(r.created_at).getTime() < 10 * 60 * 1000) : currentRequests;
+  if (capatazVisibilityTimer) clearTimeout(capatazVisibilityTimer);
+  if (p.role === 'capataz') {
+    const nextExpiry = currentRequests.filter(r => r.created_by === p.user_id).reduce((next, r) => {
+      const expiry = new Date(r.created_at).getTime() + 10 * 60 * 1000;
+      return expiry > Date.now() && expiry < next ? expiry : next;
+    }, Infinity);
+    if (Number.isFinite(nextExpiry)) capatazVisibilityTimer = setTimeout(() => renderShell(), Math.max(0, nextExpiry - Date.now() + 50));
+  }
   const counts = {
     all: visibleRequests.length,
     pending: visibleRequests.filter(r => ['pendiente_administrador','pendiente_rrhh'].includes(r.status)).length,
