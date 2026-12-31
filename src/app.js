@@ -295,7 +295,7 @@ function openHrRequests() {
         loadExternalScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'JSZip')
       ]);
       frame = document.createElement('iframe');
-      frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:1000px;height:1400px;border:0;visibility:hidden';
+      frame.style.cssText = 'position:fixed;left:-12000px;top:0;width:900px;height:2200px;border:0;opacity:0;pointer-events:none';
       document.body.appendChild(frame);
       const zip = new JSZip();
       for (let index = 0; index < selected.length; index++) {
@@ -309,12 +309,20 @@ function openHrRequests() {
         });
         const element = frame.contentDocument.querySelector('.sheet');
         if (!element) throw new Error('No se pudo preparar la solicitud #' + request.request_number + '.');
+        // Igualar el área imprimible del documento: A4 con márgenes de 10 mm y 11 mm.
+        element.style.width = '188mm';
+        element.style.maxWidth = '188mm';
+        element.style.margin = '0';
+        element.style.padding = '0';
+        element.style.border = '0';
+        element.style.boxShadow = 'none';
+        element.style.transform = 'none';
         const blob = await html2pdf().set({
           margin: [10, 11, 10, 11],
-          image: { type: 'jpeg', quality: 0.96 },
-          html2canvas: { scale: 1.5, useCORS: true, backgroundColor: '#ffffff', logging: false },
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false, scrollX: 0, scrollY: 0, windowWidth: 900 },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-          pagebreak: { mode: ['css', 'legacy'] }
+          pagebreak: { mode: ['css', 'legacy'], avoid: ['.masthead', '.title-row', '.item', '.signature'] }
         }).from(element).outputPdf('blob');
         zip.file('Solicitud-' + request.request_number + '.pdf', blob);
         result.textContent = 'Generando PDF ' + (index + 1) + ' de ' + selected.length + '…';
