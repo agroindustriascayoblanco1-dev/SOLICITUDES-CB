@@ -713,7 +713,7 @@ async function openRequestForm() {
   ]);
   employees = employeeResult.data ?? [];
   administrators = adminResult.data ?? [];
-  const employeeOptions = employees.map(e => `<option value="${esc(e.employee_code)}" data-search="${esc((e.display_name+' '+e.employee_code+' '+(e.department||'')+' '+(e.job_title||'')).toLowerCase())}">${esc(e.display_name)} · ${esc(e.employee_code)} · ${esc(e.department || 'Sin finca')}</option>`).join('');
+  const employeeOptions = employees.map(e => `<option value="${esc(e.employee_code)}" data-search="${esc((e.display_name+' '+e.employee_code+' '+(e.department||'')+' '+(e.job_title||'')).toLowerCase())}">${esc(e.display_name)}</option>`).join('');
   const adminOptions = administrators.map(a => `<option value="${esc(a.user_id)}">${esc(a.full_name)}</option>`).join('');
   renderShell(`
     <section class="form-card request-form-card">
@@ -771,7 +771,7 @@ async function openRequestForm() {
   search.addEventListener('input',()=>{
     const term=search.value.trim().toLowerCase();
     const matches=employees.filter(e=>(e.display_name+' '+e.employee_code+' '+(e.department||'')+' '+(e.job_title||'')).toLowerCase().includes(term));
-    employeeSelect.innerHTML='<option value="">'+(term?'Selecciona entre '+matches.length+' coincidencias…':'Selecciona un colaborador…')+'</option>'+matches.map(e=>`<option value="${esc(e.employee_code)}">${esc(e.display_name)} · ${esc(e.employee_code)} · ${esc(e.department||'Sin finca')}</option>`).join('');
+    employeeSelect.innerHTML='<option value="">'+(term?'Selecciona entre '+matches.length+' coincidencias…':'Selecciona un colaborador…')+'</option>'+matches.map(e=>`<option value="${esc(e.employee_code)}">${esc(e.display_name)}</option>`).join('');
     if(!matches.length&&term) employeeSelect.innerHTML='<option value="">No se encontraron colaboradores</option>';
   });
   employeeSelect.addEventListener('change',()=>{
@@ -779,7 +779,7 @@ async function openRequestForm() {
     document.querySelector('#department').value=e?.department||'';
     document.querySelector('#job-title').value=e?.job_title||'';
     document.querySelector('#employee-phone').value=e?.employee_phone||'';
-    if(e) search.value=e.display_name+' · '+e.employee_code;
+    if(e) search.value=e.display_name;
   });
   const startDateInput=document.querySelector('#start-date'),endDateInput=document.querySelector('#end-date'),daysInput=document.querySelector('#permission-days'),hoursInput=document.querySelector('#permission-hours');
   const updateEndDate=()=>{
