@@ -721,10 +721,10 @@ async function openRequestForm() {
       ${!employees.length ? '<div class="notice warning">El directorio de colaboradores no tiene registros activos o no está disponible. RR. HH. debe cargarlo antes de registrar solicitudes.</div>' : ''}
       ${!administrators.length ? '<div class="notice warning">No hay administradores activos configurados. RR. HH. debe habilitar al menos uno antes de enviar solicitudes.</div>' : ''}
       <form id="request-form" class="request-form">
-        <div class="request-intro"><span>📝</span><div><b>RRHH.02 · Solicitud de permiso</b><small>Agroindustrias Cayo Blanco · Formulario para uso del capataz</small></div><span class="required-note">* Campos obligatorios</span></div>
+        <div class="request-intro"><div><b>Solicitud de permiso</b><small>Completa los datos requeridos.</small></div><span class="required-note">* Obligatorio</span></div>
         <div class="form-section-title"><span>01</span><div><b>Información básica</b><small>Identifica al colaborador y verifica sus datos antes de continuar.</small></div></div>
         <div class="form-grid">
-          <div class="field full"><label for="employee-search">🔎 Buscar colaborador</label><input id="employee-search" type="search" placeholder="Escribe nombre, código, finca o puesto…" autocomplete="off" ${!employees.length?'disabled':''}><small>Escribe para filtrar el directorio y luego selecciona al colaborador.</small></div>
+          <div class="field full"><label for="employee-search">Buscar colaborador</label><input id="employee-search" type="search" placeholder="Escribe nombre, código, finca o puesto…" autocomplete="off" ${!employees.length?'disabled':''}><small>Escribe para filtrar el directorio y luego selecciona al colaborador.</small></div>
           <div class="field full"><label for="employee">Nombre del colaborador *</label><select id="employee" name="employee" required ${!employees.length?'disabled':''}><option value="">Selecciona un colaborador…</option>${employeeOptions}</select></div>
           <div class="field"><label for="job-title">Puesto</label><input id="job-title" type="text" readonly placeholder="Se completa automáticamente"></div>
           <div class="field"><label for="department">Finca / departamento</label><input id="department" type="text" readonly placeholder="Se completa automáticamente"></div>
@@ -736,16 +736,16 @@ async function openRequestForm() {
         <div class="form-grid">
           <div class="field full"><label for="leave-type">¿Cuál es la razón de su permiso? *</label><select id="leave-type" name="leave_type" required><option value="">Seleccionar motivo…</option><option>Asuntos personales</option><option>Vacaciones</option><option>Salida por trámites de la empresa (retiro de tarjeta de débito, antecedentes, afiliación al IHSS)</option><option>Emergencia familiar</option><option>Día compensatorio</option><option>Cita médica</option><option>Pase de salida por tiempo compensatorio</option><option>Pase de salida por asuntos personales</option><option>Baja producción en campo</option></select></div>
           <div class="field full"><label for="reason">Detalle muy bien la razón del permiso *</label><textarea id="reason" name="reason" rows="4" minlength="5" maxlength="1500" placeholder="Explica brevemente qué necesita, por qué y cualquier dato importante…" required></textarea></div>
-          <div class="field full" id="medical-attachment-field" hidden><label for="medical-attachment">📎 Adjuntar foto o PDF de la cita médica</label><input id="medical-attachment" type="file" accept="image/*,.pdf,application/pdf"><small>Adjunto opcional. Formatos: imagen o PDF. Tamaño máximo: 10 MB.</small></div>
+          <div class="field full" id="medical-attachment-field" hidden><label for="medical-attachment">Documento de respaldo</label><input id="medical-attachment" type="file" accept="image/*,.pdf,application/pdf"><small>Adjunto opcional. Formatos: imagen o PDF. Tamaño máximo: 10 MB.</small></div>
         </div>
-        <div class="form-section-title"><span>03</span><div><b>Duración y fechas</b><small>Primero define el periodo y luego registra la cantidad de días u horas que corresponda.</small></div></div>
+        <div class="form-section-title"><span>03</span><div><b>Periodo del permiso</b><small>Indica cuándo inicia y cuánto tiempo necesita.</small></div></div>
         <div class="form-grid">
-          <div class="field"><label for="permission-days">Días completos solicitados *</label><input id="permission-days" name="permission_days" type="number" min="0" max="30" step="0.5" value="0" required><small>Si solo solicitas horas, deja este valor en 0.</small></div>
-          <div class="field"><label for="permission-hours">Horas solicitadas *</label><input id="permission-hours" name="permission_hours" type="number" min="0" max="8" step="0.5" value="0" required><small>Para permisos por horas o pases de salida. Si no aplica, indica 0.</small></div>
-          <div class="field"><label for="departure-time">Hora de salida</label><input id="departure-time" name="departure_time" type="time"><small>Completa si solicitas tiempo compensatorio o pase de salida.</small></div>
-          <div class="field"><label for="start-time">Hora de inicio</label><input id="start-time" name="start_time" type="time" value="07:00" required><small>Por defecto, 7:00 a. m. Puedes modificarla.</small></div>
           <div class="field"><label for="start-date">Fecha de inicio *</label><input id="start-date" name="start_date" type="date" required></div>
-          <div class="field"><label for="end-date">Fecha final *</label><input id="end-date" name="end_date" type="date" readonly required><small>Se calcula automáticamente según la fecha de inicio y los días solicitados.</small></div>
+          <div class="field"><label for="permission-days">Días completos *</label><input id="permission-days" name="permission_days" type="number" min="0" max="30" step="0.5" value="0" required></div>
+          <div class="field"><label for="permission-hours">Horas solicitadas *</label><input id="permission-hours" name="permission_hours" type="number" min="0" max="8" step="0.5" value="0" required></div>
+          <div class="field"><label for="end-date">Fecha final calculada</label><input id="end-date" name="end_date" type="date" readonly required><small>Se completa automáticamente.</small></div>
+          <div class="field"><label for="start-time">Hora de inicio</label><input id="start-time" name="start_time" type="time" value="07:00" required></div>
+          <div class="field"><label for="departure-time">Hora de salida</label><input id="departure-time" name="departure_time" type="time"><small>Solo si corresponde a un pase de salida.</small></div>
         </div>
         <div class="form-section-title"><span>04</span><div><b>Medio de contacto durante la ausencia</b><small>¿Cómo podemos comunicarnos contigo en caso de urgencia?</small></div></div>
         <div class="form-grid">
@@ -754,8 +754,8 @@ async function openRequestForm() {
         </div>
         <div class="form-section-title"><span>05</span><div><b>Firmas de conformidad</b><small>Se requieren ambas firmas para confirmar la información presentada.</small></div></div>
         <div class="signature-grid">
-          <div class="signature-box"><div class="signature-head"><b>✍️ Firma del colaborador *</b><button type="button" class="clear-sign" data-clear="employee-signature">Limpiar</button></div><canvas id="employee-signature" width="720" height="190" aria-label="Firma del colaborador"></canvas><small>Firma en el recuadro para confirmar que la información es correcta.</small></div>
-          <div class="signature-box"><div class="signature-head"><b>✍️ Firma del capataz *</b><button type="button" class="clear-sign" data-clear="foreman-signature">Limpiar</button></div><canvas id="foreman-signature" width="720" height="190" aria-label="Firma del capataz"></canvas><small>Firma del capataz a cargo de la solicitud.</small></div>
+          <div class="signature-box"><div class="signature-head"><b>Firma del colaborador *</b><button type="button" class="clear-sign" data-clear="employee-signature">Limpiar</button></div><canvas id="employee-signature" width="720" height="190" aria-label="Firma del colaborador"></canvas><small>Firma en el recuadro para confirmar que la información es correcta.</small></div>
+          <div class="signature-box"><div class="signature-head"><b>Firma del capataz *</b><button type="button" class="clear-sign" data-clear="foreman-signature">Limpiar</button></div><canvas id="foreman-signature" width="720" height="190" aria-label="Firma del capataz"></canvas><small>Firma del capataz a cargo de la solicitud.</small></div>
         </div>
         <div id="request-message" class="form-message" role="alert"></div>
         <div class="form-actions"><button id="cancel-request" type="button" class="secondary-btn">Cancelar</button><button id="submit-request" type="submit" class="primary-btn" ${!employees.length||!administrators.length?'disabled':''}>Enviar a administrador →</button></div>
