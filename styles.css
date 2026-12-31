@@ -515,3 +515,34 @@ img,canvas,svg{max-width:100%}
  .request-form .form-section-title{align-items:flex-start}
  .request-form .signature-box canvas{height:125px}
 }
+
+
+/* Correcciones de contención para pantallas móviles */
+*,*::before,*::after{box-sizing:border-box}
+@media(max-width:640px){
+  html,body,#app{overflow-x:hidden}
+  .workspace,.main-content,.topbar,.welcome-row,.form-card,.table-card,.hr-section-intro,.hr-home-note,.hr-admin-tools,.hr-area-grid{min-width:0;width:100%;max-width:100%}
+  .main-content{padding-left:12px;padding-right:12px}
+  .stats-grid,.form-grid,.signature-grid,.hr-admin-tools,.hr-area-grid{grid-template-columns:minmax(0,1fr)!important}
+  .stats-grid>* ,.form-grid>* ,.signature-grid>* ,.hr-admin-tools>* ,.hr-area-grid>*{min-width:0;width:100%;max-width:100%}
+  .stat-card,.notice,.form-section-title,.request-intro,.signature-box,.hr-tool-card,.hr-area-card{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .form-card{padding:14px}
+  .form-card-heading{display:flex;flex-wrap:wrap;align-items:flex-start}
+  .form-card-heading>div{flex:1 1 100%;min-width:0}
+  .form-card-heading>button{max-width:100%}
+  .field input,.field select,.field textarea{width:100%;min-width:0;max-width:100%}
+  .form-actions{width:100%;min-width:0}
+  .form-actions button,.heading-actions button{min-width:0;max-width:100%;white-space:normal}
+  .table-wrap{max-width:calc(100vw - 24px)}
+  .table-wrap table{min-width:620px}
+  .user-chip{max-width:100%;overflow:hidden}
+  .user-chip>div:last-child{min-width:0}
+  .audit-event,.audit-event p{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:380px){
+  .main-content{padding-left:10px;padding-right:10px}
+  .form-card{padding:12px}
+  .stat-card{padding:11px}
+  .sidebar .brand-lockup{min-width:0}
+  .sidebar-bottom{max-width:100%}
+}
