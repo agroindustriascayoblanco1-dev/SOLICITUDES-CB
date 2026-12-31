@@ -998,3 +998,69 @@ tbody tr:hover{background:#f9fbfe}.request-no{color:var(--cb-blue-dark)}
   .request-form .form-actions {grid-template-columns:1fr 1.4fr;gap:8px;}
   .request-form .form-actions button {width:100%;min-width:0;white-space:normal;line-height:1.25;}
 }
+
+
+/* CONTROLES DE FECHA Y HORA · dimensiones y alineación móvil */
+.request-form .form-grid > .field {
+  min-width:0;
+  max-width:100%;
+}
+.request-form .form-grid > .field input[type="date"],
+.request-form .form-grid > .field input[type="time"],
+.request-form .form-grid > .field input[readonly] {
+  display:block;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0;
+  line-height:normal;
+  text-align:center;
+  vertical-align:middle;
+}
+.request-form .form-grid > .field input[type="date"],
+.request-form .form-grid > .field input[type="time"] {
+  min-height:46px;
+  padding:0 10px!important;
+  -webkit-appearance:none;
+  appearance:none;
+}
+.request-form .form-grid > .field input[type="date"]::-webkit-date-and-time-value,
+.request-form .form-grid > .field input[type="time"]::-webkit-date-and-time-value {
+  min-height:1.4em;
+  margin:0 auto;
+  padding:0;
+  text-align:center;
+}
+.request-form .form-grid > .field input[type="date"]::-webkit-calendar-picker-indicator,
+.request-form .form-grid > .field input[type="time"]::-webkit-calendar-picker-indicator {
+  margin:0;
+  padding:2px;
+}
+.request-form .form-grid > .field input[readonly] {
+  min-height:46px;
+  padding:0 10px!important;
+  text-align:center;
+  line-height:1.35;
+}
+@media(max-width:640px) {
+  .request-form .form-grid > .field input[type="date"],
+  .request-form .form-grid > .field input[type="time"],
+  .request-form .form-grid > .field input[readonly] {
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    height:46px!important;
+    min-height:46px!important;
+    padding:0 9px!important;
+    font-size:16px!important;
+    line-height:46px!important;
+    text-align:center!important;
+  }
+  .request-form .form-grid > .field input[type="date"]::-webkit-date-and-time-value,
+  .request-form .form-grid > .field input[type="time"]::-webkit-date-and-time-value {
+    min-height:46px;
+    line-height:46px;
+    text-align:center;
+  }
+}
