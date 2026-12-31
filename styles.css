@@ -927,3 +927,28 @@ tbody tr:hover{background:#f9fbfe}.request-no{color:var(--cb-blue-dark)}
   .request-form .form-actions { margin-left:-10px; margin-right:-10px; }
   .request-form .form-actions button { font-size:10px; }
 }
+
+
+/* iOS Safari: evitar zoom automático al enfocar campos */
+@media (max-width: 640px) {
+  .request-form input,
+  .request-form select,
+  .request-form textarea,
+  .request-form button,
+  .login-card input,
+  .login-card select {
+    font-size:16px!important;
+  }
+  .request-form .field input[type=date],
+  .request-form .field input[type=time] {
+    min-height:48px;
+    font-size:16px!important;
+    line-height:1.3;
+  }
+  .request-form #end-date {
+    background:#f5f7fb;
+    color:#52657d;
+    opacity:1;
+    -webkit-text-fill-color:#52657d;
+  }
+}
