@@ -38,13 +38,13 @@ function renderLogin(message = '') {
   app.innerHTML = `
     <main class="login-layout">
       <section class="login-aside">
-        <div class="brand-lockup"><img class="brand-mark" src="./LOGO.png" alt="Agroindustrias Cayo Blanco"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
+        <div class="brand-lockup"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="aside-copy"><span class="eyebrow">GESTIÓN INTERNA</span><h1>Solicitudes claras.<br><em>Procesos ordenados.</em></h1><p>Un espacio centralizado para registrar, revisar y aprobar solicitudes de permisos.</p></div>
         <div class="aside-foot">SISTEMA INDEPENDIENTE · SOLICITUDES CB</div>
       </section>
       <section class="login-panel">
         <form id="login-form" class="login-card">
-          <div class="mobile-brand"><img class="brand-mark" src="./LOGO.png" alt="Agroindustrias Cayo Blanco"><strong>Solicitudes CB</strong></div>
+          <div class="mobile-brand"><strong>Solicitudes CB</strong></div>
           <span class="eyebrow">BIENVENIDO</span><h2>Iniciar sesión</h2><p class="muted">Ingresa con las credenciales habilitadas por Recursos Humanos.</p>
           <label for="employee-code">Código de empleado</label><input id="employee-code" name="employee_code" type="text" inputmode="text" autocomplete="username" autocapitalize="characters" maxlength="16" placeholder="Tu código de empleado" required />
           <label for="pin">PIN de acceso</label><input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="current-password" placeholder="PIN de 8 dígitos" required />
@@ -127,7 +127,7 @@ function renderShell(extra = '') {
   const isHrHome = p.role === 'rrhh' && !extra;
   if (p.role === 'administrador' && currentAdminView === 'signature') {
     app.innerHTML = `<div class="workspace"><aside class="sidebar">
-      <div class="brand-lockup"><img class="brand-mark" src="./LOGO.png" alt="Agroindustrias Cayo Blanco"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
+      <div class="brand-lockup"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
       <div class="side-caption">MENÚ PRINCIPAL</div>
       <button id="admin-nav-requests" class="nav-item" type="button"><span>📄</span> Solicitudes</button>
       <button class="nav-item active" type="button"><span>✍️</span> Firmas</button>
@@ -145,7 +145,7 @@ function renderShell(extra = '') {
   app.innerHTML = `
     <div class="workspace">
       <aside class="sidebar">
-        <div class="brand-lockup"><img class="brand-mark" src="./LOGO.png" alt="Agroindustrias Cayo Blanco"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
+        <div class="brand-lockup"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="side-caption">MENÚ PRINCIPAL</div>
         <button id="admin-nav-requests" class="nav-item active" type="button"><span>📄</span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
         ${p.role === 'administrador' ? `<button id="admin-signature-settings" class="nav-item" type="button"><span>✍️</span> Firmas</button>` : ''}
