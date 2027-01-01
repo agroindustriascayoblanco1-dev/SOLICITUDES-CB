@@ -97,7 +97,7 @@ async function loadRequests() {
     return;
   }
   const { data, error } = await supabase.from('permit_requests')
-    .select('id, request_number, employee_code, employee_name_snapshot, employee_department, leave_type, reason, start_date, end_date, start_time, end_time, is_full_day, employee_phone, status, created_at, administrator_id, created_by, foreman_name, employee_signature, foreman_signature, administrator_notes, administrator_decision_by, administrator_decision_at, hr_notes, hr_decision_by, hr_decision_at, permission_days, permission_hours, departure_time, contact_method, contact_other, medical_attachment')
+    .select('id, request_number, employee_code, employee_name_snapshot, employee_department, leave_type, reason, start_date, end_date, start_time, end_time, is_full_day, employee_phone, status, created_at, administrator_id, created_by, foreman_name, employee_signature, foreman_signature, administrator_notes, administrator_signature, administrator_decision_by, administrator_decision_at, hr_notes, hr_decision_by, hr_decision_at, permission_days, permission_hours, departure_time, contact_method, contact_other, medical_attachment')
     .order('request_number', { ascending: true }).limit(100);
   if (error) {
     renderShell('<div class="notice error">No se pudieron cargar las solicitudes. Revisa la conexión o los permisos de tu perfil.</div>');
@@ -131,6 +131,7 @@ function renderShell(extra = '') {
         <div class="brand-lockup"><img class="brand-mark" src="./LOGO.png" alt="Agroindustrias Cayo Blanco"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="side-caption">MENÚ PRINCIPAL</div>
         <button class="nav-item active" type="button"><span>📊</span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
+        ${p.role === 'administrador' ? `<button id="admin-signature-settings" class="nav-item" type="button"><span>✍️</span> Configurar firma</button>` : ''}
         ${p.role === 'rrhh' ? `<div class="side-caption hr-side-caption">ÁREAS DE TRABAJO</div>
         <button id="hr-sidebar-admin" class="nav-item hr-nav-item" type="button"><span>👥</span> Administración</button>
         <button id="hr-sidebar-requests" class="nav-item hr-nav-item" type="button"><span>📄</span> Solicitudes</button>` : ''}
@@ -156,10 +157,45 @@ function renderShell(extra = '') {
   document.querySelector('#logout').addEventListener('click', async () => { if (requestsRealtimeChannel) { await supabase.removeChannel(requestsRealtimeChannel); requestsRealtimeChannel = null; } await supabase.auth.signOut(); currentProfile = null; currentRequests = []; renderLogin(); });
   document.querySelector('#refresh')?.addEventListener('click', loadRequests);
   document.querySelector('#hr-sidebar-admin')?.addEventListener('click', openHrAdministration);
+  document.querySelector('#admin-signature-settings')?.addEventListener('click', openAdminSignatureSettings);
   document.querySelector('#hr-sidebar-requests')?.addEventListener('click', openHrRequests);
   document.querySelectorAll('.view-request').forEach(button => button.addEventListener('click', () => openRequestDetail(button.dataset.id)));
 
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
+}
+
+async function openAdminSignatureSettings() {
+  if (currentProfile?.role !== 'administrador') return;
+  const { data, error } = await supabase.from('permit_admin_signatures').select('signature, updated_at').eq('user_id', currentProfile.user_id).maybeSingle();
+  if (error) { renderShell('<div class="notice error">No se pudo cargar la firma configurada.</div>'); return; }
+  const saved = data?.signature || '';
+  renderShell(`<section class="form-card">
+    <div class="form-card-heading"><div><span class="eyebrow">AUTORIZACIÓN ADMINISTRATIVA</span><h2>Configurar firma</h2><p class="muted">Guarda tu firma una sola vez. Se utilizará como comprobante al firmar y aprobar solicitudes.</p></div><button id="signature-settings-back" class="secondary-btn" type="button">← Volver</button></div>
+    <div class="notice ${saved ? 'success' : 'warning'}">${saved ? 'Ya tienes una firma configurada. Puedes reemplazarla o eliminarla.' : 'Todavía no tienes una firma configurada. Dibuja y guarda tu firma para poder autorizar solicitudes.'}</div>
+    ${saved ? `<div class="signature-box"><b>Firma guardada actualmente</b><img src="${esc(saved)}" alt="Firma administrativa guardada" style="display:block;width:100%;max-width:520px;height:120px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div>` : ''}
+    <div class="signature-box" style="margin-top:16px"><div class="signature-head"><b>${saved ? 'Dibujar nueva firma' : 'Dibujar firma'}</b><button id="clear-admin-signature" type="button" class="clear-sign">Limpiar</button></div><canvas id="admin-signature-pad" width="900" height="220" aria-label="Firma del administrador"></canvas><small>Firma dentro del recuadro usando el mouse, lápiz o pantalla táctil.</small></div>
+    <div class="form-actions" style="margin-top:18px"><button id="delete-admin-signature" class="secondary-btn" type="button" ${saved ? '' : 'disabled'}>Eliminar firma guardada</button><button id="save-admin-signature" class="primary-btn" type="button">Guardar firma</button></div>
+    <div id="admin-signature-message" class="form-message" role="status"></div>
+  </section>`);
+  document.querySelector('#signature-settings-back').addEventListener('click', () => renderShell());
+  const pad = createSignaturePad(document.querySelector('#admin-signature-pad'));
+  document.querySelector('#clear-admin-signature').addEventListener('click', () => pad.clear());
+  document.querySelector('#save-admin-signature').addEventListener('click', async () => {
+    const message = document.querySelector('#admin-signature-message');
+    if (!pad.hasSignature()) { message.textContent = 'Dibuja tu firma antes de guardarla.'; message.classList.add('visible'); return; }
+    const button = document.querySelector('#save-admin-signature'); button.disabled = true; button.textContent = 'Guardando…';
+    const payload = { user_id: currentProfile.user_id, signature: pad.data(), updated_at: new Date().toISOString() };
+    const { error: saveError } = await supabase.from('permit_admin_signatures').upsert(payload, { onConflict: 'user_id' });
+    if (saveError) { message.textContent = 'No se pudo guardar la firma: ' + saveError.message; message.classList.add('visible'); button.disabled = false; button.textContent = 'Guardar firma'; return; }
+    await openAdminSignatureSettings();
+  });
+  document.querySelector('#delete-admin-signature').addEventListener('click', async () => {
+    if (!saved || !confirm('¿Eliminar tu firma configurada? Las solicitudes que ya firmaste conservarán su comprobante.')) return;
+    const button = document.querySelector('#delete-admin-signature'); button.disabled = true;
+    const { error: deleteError } = await supabase.from('permit_admin_signatures').delete().eq('user_id', currentProfile.user_id);
+    if (deleteError) { alert('No se pudo eliminar la firma: ' + deleteError.message); button.disabled = false; return; }
+    await openAdminSignatureSettings();
+  });
 }
 
 function openHrAdministration() {
@@ -434,7 +470,7 @@ function buildRequestDocumentHtml(request, stage = 'administrador') {
   <div class="item"><span class="label">Estado de la solicitud</span><span class="value">${esc(status)}</span></div><div class="item"><span class="label">Etapa del documento</span><span class="value">${decisionTitle}</span></div>
   <div class="item full"><span class="label">Observaciones de Administración</span><div class="value reason">${safe(request.administrator_notes)}</div></div>
   <div class="item full"><span class="label">Observaciones de Recursos Humanos</span><div class="value reason">${safe(request.hr_notes)}</div></div></div></section>
-  <section class="section"><h2>04 · Firmas de conformidad</h2><div class="signatures">${signatures('Firma del colaborador',request.employee_signature)}${signatures('Firma del capataz',request.foreman_signature)}</div></section>
+  <section class="section"><h2>04 · Firmas de conformidad</h2><div class="signatures">${signatures('Firma del colaborador',request.employee_signature)}${signatures('Firma del capataz',request.foreman_signature)}${request.administrator_signature ? signatures('Firma de autorización del administrador',request.administrator_signature) : ''}</div></section>
   <footer class="footer"><span>AGROINDUSTRIAS CAYO BLANCO · SOLICITUDES CB</span><span>Documento generado para uso administrativo</span></footer></main></body></html>`;
   return html;
 }
@@ -485,8 +521,10 @@ async function openRequestDetail(requestId) {
   const request = currentRequests.find(r => r.id === requestId);
   if (!request || request.administrator_id !== currentProfile.user_id) return;
   const pending = request.status === 'pendiente_administrador';
+  const { data: adminSignatureRow } = await supabase.from('permit_admin_signatures').select('signature').eq('user_id', currentProfile.user_id).maybeSingle();
+  const configuredAdminSignature = adminSignatureRow?.signature || '';
   const auditHtml = renderRequestTimeline(await fetchRequestAudit(request.id));
-  const detail = `<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">REVISIÓN DE SOLICITUD</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">Revisa la información antes de emitir tu decisión.</p></div><button id="back-request-list" class="secondary-btn" type="button">← Volver</button></div><div class="stats-grid"><article class="stat-card"><span class="stat-label">Colaborador</span><strong style="font-size:17px">${esc(request.employee_name_snapshot)}</strong><small>${esc(request.employee_code)}</small></article><article class="stat-card"><span class="stat-label">Tipo de permiso</span><strong style="font-size:17px">${esc(request.leave_type)}</strong><small>${statusNames[request.status] || esc(request.status)}</small></article><article class="stat-card"><span class="stat-label">Periodo</span><strong style="font-size:17px">${dateFmt(request.start_date)}</strong><small>Hasta ${dateFmt(request.end_date)}</small></article></div><div class="notice"><b>Motivo:</b><br>${esc(request.reason)}</div><div class="notice"><b>Horario:</b> ${request.is_full_day ? 'Día completo' : esc(request.start_time) + ' a ' + esc(request.end_time)}</div>${auditHtml}<div class="signature-grid"><div class="signature-box"><b>Firma del colaborador</b><img alt="Firma del colaborador" src="${request.employee_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div><div class="signature-box"><b>Firma del capataz</b><img alt="Firma del capataz" src="${request.foreman_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div></div><div class="form-actions"><button id="print-admin-request" class="secondary-btn" type="button">📄 Imprimir / Guardar PDF</button></div>${pending ? '<div class="field"><label for="administrator-notes">Observaciones (opcional)</label><textarea id="administrator-notes" rows="3" maxlength="1000" placeholder="Observaciones o motivo del rechazo…"></textarea></div><div class="form-actions"><button id="reject-request" class="secondary-btn" type="button">Rechazar solicitud</button><button id="approve-request" class="primary-btn" type="button">Aprobar y enviar a RR. HH. →</button></div>' : '<div class="notice">Esta solicitud ya fue revisada por el administrador. ' + esc(request.administrator_notes || '') + '</div>'}<div id="decision-message" class="form-message" role="status"></div></section>`;
+  const detail = `<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">REVISIÓN DE SOLICITUD</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">Revisa la información antes de emitir tu decisión.</p></div><button id="back-request-list" class="secondary-btn" type="button">← Volver</button></div><div class="stats-grid"><article class="stat-card"><span class="stat-label">Colaborador</span><strong style="font-size:17px">${esc(request.employee_name_snapshot)}</strong><small>${esc(request.employee_code)}</small></article><article class="stat-card"><span class="stat-label">Tipo de permiso</span><strong style="font-size:17px">${esc(request.leave_type)}</strong><small>${statusNames[request.status] || esc(request.status)}</small></article><article class="stat-card"><span class="stat-label">Periodo</span><strong style="font-size:17px">${dateFmt(request.start_date)}</strong><small>Hasta ${dateFmt(request.end_date)}</small></article></div><div class="notice"><b>Motivo:</b><br>${esc(request.reason)}</div><div class="notice"><b>Horario:</b> ${request.is_full_day ? 'Día completo' : esc(request.start_time) + ' a ' + esc(request.end_time)}</div>${auditHtml}<div class="signature-grid"><div class="signature-box"><b>Firma del colaborador</b><img alt="Firma del colaborador" src="${request.employee_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div><div class="signature-box"><b>Firma del capataz</b><img alt="Firma del capataz" src="${request.foreman_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div></div><div class="form-actions"><button id="print-admin-request" class="secondary-btn" type="button">📄 Imprimir / Guardar PDF</button></div>${request.administrator_signature ? '<div class="signature-box"><b>Firma de autorización del administrador</b><img alt="Firma de autorización del administrador" src="'+esc(request.administrator_signature)+'" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div>' : ''}${pending ? (configuredAdminSignature ? '<div class="notice success">Tu firma está configurada y se colocará en el comprobante al aprobar esta solicitud.</div>' : '<div class="notice warning">Debes configurar tu firma antes de aprobar. Usa «Configurar firma» en el menú.</div>') + '<div class="field"><label for="administrator-notes">Observaciones (opcional)</label><textarea id="administrator-notes" rows="3" maxlength="1000" placeholder="Observaciones o motivo del rechazo…"></textarea></div><div class="form-actions"><button id="reject-request" class="secondary-btn" type="button">Rechazar solicitud</button><button id="approve-request" class="primary-btn" type="button" ${configuredAdminSignature ? '' : 'disabled'}>✍️ Firmar y aprobar →</button></div>' : '<div class="notice">Esta solicitud ya fue revisada por el administrador. ' + esc(request.administrator_notes || '') + '</div>'}<div id="decision-message" class="form-message" role="status"></div></section>`;
   renderShell(detail);
   document.querySelector('#back-request-list').addEventListener('click', () => renderShell());
   document.querySelector('#print-admin-request').addEventListener('click', () => printRequestDocument(request, 'administrador'));
@@ -496,7 +534,7 @@ async function openRequestDetail(requestId) {
     if (!approved && !notes && !confirm('¿Rechazar la solicitud sin agregar observaciones?')) return;
     if (approved && !confirm('¿Aprobar esta solicitud y enviarla a RR. HH. para revisión final?')) return;
     const buttons = ['#approve-request','#reject-request'].map(sel => document.querySelector(sel)); buttons.forEach(b => b.disabled = true);
-    const patch = { status: approved ? 'pendiente_rrhh' : 'rechazada_administrador', administrator_decision_by: currentProfile.user_id, administrator_decision_at: new Date().toISOString(), administrator_notes: notes || null };
+    const patch = { status: approved ? 'pendiente_rrhh' : 'rechazada_administrador', administrator_decision_by: currentProfile.user_id, administrator_decision_at: new Date().toISOString(), administrator_notes: notes || null, administrator_signature: approved ? configuredAdminSignature : null };
     const { error } = await supabase.from('permit_requests').update(patch).eq('id', request.id).eq('administrator_id', currentProfile.user_id).eq('status', 'pendiente_administrador');
     if (error) { const message = document.querySelector('#decision-message'); message.textContent = 'No se pudo guardar la decisión: ' + error.message; message.classList.add('visible'); buttons.forEach(b => b.disabled = false); return; }
     await loadRequests();
