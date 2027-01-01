@@ -1937,8 +1937,7 @@ body{background:var(--page);color:var(--ink)}
   .workspace .main-content a.secondary-btn { min-height:42px!important;padding:10px 13px!important; }
 }
 
-  /* ===== SOLICITUDES CB · AZUL TECNOLÓGICO =====
-   Pegar justo antes del primer </style> del archivo. */
+  /* Solicitudes CB: azul tecnológico */
 body{--p:var(--green2);--a:var(--lime)}
 body:not([data-theme]),body[data-theme="tropical"]{--p:#2457c5;--a:#2dd4bf}
 body{--side:color-mix(in srgb,var(--p) 30%,#0b1424);--tint:color-mix(in srgb,var(--p) 8%,#fff);
@@ -2024,6 +2023,7 @@ html body #app .workspace .main-content :is(#reject-request,#hr-reject,.purge-tr
 #app .primary-btn{box-shadow:0 8px 18px color-mix(in srgb,var(--p) 28%,transparent)!important}
 #app .login-aside .aside-copy::after{content:"1   El capataz registra la solicitud\A 2   El administrador la revisa\A 3   Recursos Humanos aprueba";display:block;white-space:pre-wrap;margin-top:24px;padding:16px 18px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(255,255,255,.07);color:#eef4ff;font-size:13px;line-height:2.4}
 @media(max-width:640px){#app .topbar{padding:14px!important}#app .stat-card strong{font-size:25px!important}#app .login-aside .aside-copy::after{font-size:11px;margin-top:12px;line-height:2}}
+#app .login-aside .eyebrow{color:#a9c4ff!important}
 </style>
 </head>
 <body>
@@ -2576,8 +2576,7 @@ function buildRequestDocumentHtml(request, stage = 'administrador') {
   .toolbar{max-width:820px;margin:10px auto;text-align:right}.toolbar button{border:0;border-radius:5px;padding:10px 16px;background:#17483d;color:#fff;font-weight:700;cursor:pointer}
   @media print{body{background:#fff}.sheet{width:100%;max-width:none;margin:0;padding:0;border:0;box-shadow:none}.toolbar{display:none}.section,.item,.signature{break-inside:avoid}}
   @media(max-width:650px){.sheet{margin:0;padding:20px}.grid{grid-template-columns:1fr}.item.full{grid-column:auto}.title-row{align-items:flex-start;flex-direction:column}.number{text-align:left}.doc-tag{text-align:left}}
-  /* Pegar dentro de buildRequestDocumentHtml, justo antes de su </style> */
-body{color:#16233a;background:#eef1f7}
+  body{color:#16233a;background:#eef1f7}
 .masthead{border-bottom:3px solid #2457c5}
 .doc-tag strong,.number,.title-row h1,.brand-name strong{color:#16233a}
 .status{background:#eef3fd;border-left-color:#2457c5;color:#1c479f}
