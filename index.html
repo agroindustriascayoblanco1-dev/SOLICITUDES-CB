@@ -13,7 +13,7 @@
 </head>
 <body>
   <div id="app">
-    <main class="loading-screen"><img class="brand-mark" src="./LOGO.png" alt="Agroindustrias Cayo Blanco"><p>Preparando Solicitudes CB…</p></main>
+    <main class="loading-screen"><p>Preparando Solicitudes CB…</p></main>
   </div>
   <script>
     window.__solicitudesBootTimer = setTimeout(() => {
@@ -31,6 +31,6 @@
     window.addEventListener('error', event => showBootError(event.message || event.error?.message));
     window.addEventListener('unhandledrejection', event => showBootError(event.reason?.message || event.reason));
   </script>
-  <script type="module" src="./src/app.js?v=20270101-29"></script>
+  <script type="module" src="./src/app.js?v=20270101-30"></script>
 </body>
 </html>
