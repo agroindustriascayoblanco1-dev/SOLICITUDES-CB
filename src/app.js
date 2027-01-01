@@ -765,7 +765,7 @@ async function openRequestForm() {
         <div class="form-grid">
           <div class="field full"><label for="leave-type">¿Cuál es la razón de su permiso? *</label><select id="leave-type" name="leave_type" required><option value="">Seleccionar motivo…</option><option>Asuntos personales</option><option>Vacaciones</option><option>Salida por trámites de la empresa (retiro de tarjeta de débito, antecedentes, afiliación al IHSS)</option><option>Emergencia familiar</option><option>Día compensatorio</option><option>Cita médica</option><option>Pase de salida por tiempo compensatorio</option><option>Pase de salida por asuntos personales</option><option>Baja producción en campo</option></select></div>
           <div class="field full"><label for="reason">Detalle muy bien la razón del permiso *</label><textarea id="reason" name="reason" rows="4" minlength="5" maxlength="1500" placeholder="Explica brevemente qué necesita, por qué y cualquier dato importante…" required></textarea></div>
-          <div class="field full" id="medical-attachment-field" hidden><label for="medical-attachment">Documento de respaldo</label><input id="medical-attachment" type="file" accept="image/*,.pdf,application/pdf"><small>Adjunto opcional. Formatos: imagen o PDF. Tamaño máximo: 10 MB.</small></div>
+          <div class="field full" id="medical-attachment-field" hidden><label for="medical-attachment">Documento de respaldo</label><input id="medical-attachment" type="file" accept="image/*,.pdf,application/pdf"><small>Adjunto opcional. Formatos: imagen o PDF. Tamaño máximo: 2 MB.</small></div>
         </div>
         <div class="form-section-title"><span>03</span><div><b>Periodo del permiso</b><small>Indica cuándo inicia y cuánto tiempo necesita.</small></div></div>
         <div class="form-grid">
@@ -860,7 +860,7 @@ function createSignaturePad(canvas) {
 async function readMedicalAttachment() {
   const file=document.querySelector('#medical-attachment')?.files?.[0];
   if(!file)return null;
-  if(file.size>10*1024*1024)throw new Error('El adjunto médico supera 10 MB.');
+  if(file.size>2*1024*1024)throw new Error('El adjunto médico supera 2 MB.');
   return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('No se pudo leer el archivo adjunto.'));reader.readAsDataURL(file);});
 }
 
@@ -880,7 +880,7 @@ async function submitRequest(event, pads) {
   if(days===0&&hours===0)return showError('Indica al menos un día completo o una hora de permiso.');
   if(!pads['employee-signature'].hasSignature()||!pads['foreman-signature'].hasSignature())return showError('Se necesitan las dos firmas antes de enviar la solicitud.');
   const medicalFile=document.querySelector('#medical-attachment')?.files?.[0];
-  if(medicalFile&&medicalFile.size>10*1024*1024)return showError('El adjunto médico no puede superar 10 MB.');
+  if(medicalFile&&medicalFile.size>2*1024*1024)return showError('El adjunto médico no puede superar 2 MB.');
   if(values.get('contact_method')==='Otros'&&!String(values.get('contact_other')||'').trim())return showError('Especifica el medio de contacto alternativo.');
   button.disabled=true;button.textContent='Enviando…';
   const payload={
