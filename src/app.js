@@ -13,6 +13,10 @@ let employees = [];
 let administrators = [];
 let requestsRealtimeChannel = null;
 
+
+const themePalettes=[{id:'apple',name:'Verde manzana',c:['#B0D34F','#DCE9D4','#E9F0F1','#315D65','#233C42']},{id:'sage',name:'Salvia serena',c:['#A8BFA0','#E2EADF','#F1F4EF','#587568','#354B42']},{id:'ocean',name:'Azul océano',c:['#78B7C5','#DCECEF','#F0F5F6','#397889','#254B59']},{id:'lavender',name:'Lavanda suave',c:['#B7A7D8','#EAE4F2','#F4F1F7','#76658F','#4A405F']},{id:'sand',name:'Arena natural',c:['#C9AD7B','#EFE6D7','#F6F3ED','#89775D','#51483B']}];
+function applyTheme(id){const p=themePalettes.find(x=>x.id===id)||themePalettes[0],r=document.documentElement;r.style.setProperty('--lime',p.c[0]);r.style.setProperty('--soft',p.c[1]);r.style.setProperty('--page',p.c[2]);r.style.setProperty('--green2',p.c[3]);r.style.setProperty('--green',p.c[4]);r.style.setProperty('--ink',p.c[4]);r.style.setProperty('--line',p.c[1]);document.body.dataset.theme=p.id;try{localStorage.setItem('solicitudes-cb-theme',p.id)}catch{}document.querySelectorAll('.theme-option').forEach(b=>{const a=b.dataset.theme===p.id;b.classList.toggle('selected',a);b.setAttribute('aria-pressed',String(a))})}
+function mountThemePicker(){const h=document.querySelector('.theme-picker');if(!h)return;let id='apple';try{id=localStorage.getItem('solicitudes-cb-theme')||'apple'}catch{}h.innerHTML='<button class="theme-trigger" type="button" aria-expanded="false">◐ <span>Colores</span></button><div class="theme-menu" hidden><b>Paleta de colores</b><p>Elige un ambiente sereno.</p>'+themePalettes.map(p=>'<button class="theme-option" data-theme="'+p.id+'" type="button"><span class="theme-swatches">'+p.c.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span>'+p.name+'</span><span class="theme-check">✓</span></button>').join('')+'</div>';const t=h.querySelector('.theme-trigger'),m=h.querySelector('.theme-menu');t.addEventListener('click',()=>{m.hidden=!m.hidden;t.setAttribute('aria-expanded',String(!m.hidden))});h.querySelectorAll('.theme-option').forEach(b=>b.addEventListener('click',()=>{applyTheme(b.dataset.theme);m.hidden=true;t.setAttribute('aria-expanded','false')}));applyTheme(id)}
 const roleNames = { capataz: 'Capataz', administrador: 'Administrador', rrhh: 'Recursos Humanos' };
 const statusNames = {
   pendiente_administrador: 'Pendiente de administrador',
@@ -134,10 +138,11 @@ function renderShell(extra = '') {
       <button class="nav-item active" type="button"><span>✍️</span> Firmas</button>
       ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
     </aside><button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button><main class="main-content">
-      <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Configuración de firma</h1></div><button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>Administrador</small></div></div></header>
+      <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Configuración de firma</h1></div><button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>Administrador</small></div></div><div class="theme-picker"></div></header>
       <section class="welcome-row"><div><h2>Firma administrativa</h2><p class="muted">Configura la firma que aparecerá en los documentos autorizados.</p></div></section>
       ${extra}<footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
     </main></div>`;
+    mountThemePicker();
     document.querySelector('#admin-nav-requests').addEventListener('click', () => { currentAdminView = 'requests'; renderShell(); });
     document.querySelector('#logout').addEventListener('click', async () => { if (requestsRealtimeChannel) { await supabase.removeChannel(requestsRealtimeChannel); requestsRealtimeChannel = null; } await supabase.auth.signOut(); currentProfile = null; currentRequests = []; currentAdminView = 'requests'; renderLogin(); });
     const signatureMenuToggle = document.querySelector('#mobile-menu-toggle');
@@ -166,7 +171,7 @@ function renderShell(extra = '') {
       </aside>
       <button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button>
       <main class="main-content">
-        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div>${p.role === 'capataz' ? '<button id="capataz-logout-top" class="capataz-logout-top" type="button">↗ Cerrar sesión</button>' : '<button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button>'}${capatazProfileChip}</header>
+        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div>${p.role === 'capataz' ? '<button id="capataz-logout-top" class="capataz-logout-top" type="button">↗ Cerrar sesión</button>' : '<button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button>'}${capatazProfileChip}<div class="theme-picker"></div></header>
         <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">${p.role === 'rrhh' ? 'Selecciona el área que deseas administrar.' : p.role === 'capataz' ? 'Desde aquí puedes registrar una solicitud de permiso.' : 'Este es el resumen de actividad de solicitudes.'}</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
         ${p.role === 'capataz' && !extra ? `<section class="hr-home-note"><span class="eyebrow">REGISTRO DE PERMISOS</span><h2>Crear solicitud</h2><p>Completa los datos del colaborador y registra las firmas correspondientes. Al enviarla, pasará al administrador seleccionado para su revisión.</p><div class="heading-actions"><button id="new-request" class="primary-btn" type="button">＋ Nueva solicitud</button></div></section>` : isHrHome ? `<section class="hr-home-note"><span class="eyebrow">CENTRO DE TRABAJO</span><h2>Selecciona una sección del menú</h2><p>Utiliza las opciones de la izquierda para administrar los colaboradores y accesos, o para gestionar las solicitudes de permisos.</p><div class="hr-home-summary"><div><strong>${counts.all}</strong><small>Solicitudes registradas</small></div><div><strong>${counts.pending}</strong><small>En revisión</small></div><div><strong>${counts.approved}</strong><small>Aprobadas</small></div></div></section>` : (p.role === 'rrhh' ? extra : `
           ${extra}
@@ -182,6 +187,7 @@ function renderShell(extra = '') {
         <footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
       </main>
     </div>`;
+  mountThemePicker();
   document.querySelector('#logout')?.addEventListener('click', async (event) => { const button = event.currentTarget; button.disabled = true; button.textContent = 'Cerrando sesión…'; try { if (requestsRealtimeChannel) { await supabase.removeChannel(requestsRealtimeChannel); requestsRealtimeChannel = null; } await supabase.auth.signOut(); } catch (error) { console.error('Error al cerrar sesión:', error); } finally { currentProfile = null; currentRequests = []; currentAdminView = 'requests'; renderLogin(); } });
   document.querySelector('#capataz-logout-top')?.addEventListener('click', async (event) => {
     event.preventDefault();
