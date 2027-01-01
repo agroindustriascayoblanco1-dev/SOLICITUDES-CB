@@ -2064,6 +2064,14 @@ body:not([data-theme]),body[data-theme="tropical"]{--p:#4f46e5;--a:#06b6d4}
 #app .sidebar .theme-trigger span{display:inline!important}
 #app .sidebar .theme-trigger .ico{color:var(--p)}
 #app .sidebar .logout-btn{color:#b42318!important;background:#fff5f4!important;border-color:#f6d5d1!important}
+#app .hr-tool-icon .ico{width:22px;height:22px;flex-basis:22px}
+#ver-menu{display:none}
+@media(min-width:851px){
+body:has(#app .workspace) #ver-menu{display:grid;place-items:center;position:fixed;top:64px;left:248px;z-index:50;width:30px;height:30px;padding:0;border:1px solid #d5dbea;border-radius:50%;background:#fff;color:#26324b;box-shadow:0 4px 12px rgba(22,35,58,.18);cursor:pointer;font:700 17px/1 system-ui}
+body.menu-oculto:has(#app .workspace) #ver-menu{left:3px}
+body.menu-oculto #app .workspace{display:block!important}
+body.menu-oculto #app .sidebar{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -2363,10 +2371,10 @@ function openHrAdministration() {
   renderShell(`
     <section class="hr-section-intro"><div><span class="eyebrow">CENTRO DE CONTROL · ÁREA 01</span><h2>Administración</h2><p class="muted">Aquí se gestiona la información de los colaboradores y sus accesos al sistema. Las solicitudes y sus aprobaciones se encuentran en un área independiente.</p></div><button id="hr-admin-back" class="secondary-btn" type="button">← Panel principal</button></section>
     <section class="hr-admin-tools">
-      <button id="employee-directory" class="hr-tool-card" type="button"><span class="hr-tool-icon">▦</span><b>Directorio de colaboradores</b><small>Actualizar y mantener los datos del personal.</small><span class="hr-tool-action">Abrir directorio →</span></button>
-      <button id="manage-users" class="hr-tool-card" type="button"><span class="hr-tool-icon">＋</span><b>Administrar empleados y usuarios</b><small>Crear accesos y realizar cargas masivas de usuarios.</small><span class="hr-tool-action">Administrar usuarios →</span></button>
-      <button id="admin-users" class="hr-tool-card" type="button"><span class="hr-tool-icon">⌑</span><b>Administrar PIN</b><small>Restablecer credenciales de acceso de los colaboradores.</small><span class="hr-tool-action">Gestionar PIN →</span></button>
-      <button id="hr-trash" class="hr-tool-card" type="button"><span class="hr-tool-icon">▤</span><b>Papelera</b><small>Recuperar solicitudes y usuarios, o eliminarlos definitivamente.</small><span class="hr-tool-action">Abrir papelera →</span></button>
+      <button id="employee-directory" class="hr-tool-card" type="button"><span class="hr-tool-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM16 4.5a3.5 3.5 0 0 1 0 6.500M21 20v-1a4 4 0 0 0-3-3.800"/></svg></span><b>Directorio de colaboradores</b><small>Actualizar y mantener los datos del personal.</small><span class="hr-tool-action">Abrir directorio →</span></button>
+      <button id="manage-users" class="hr-tool-card" type="button"><span class="hr-tool-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 20v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 8v6M16 11h6"/></svg></span><b>Administrar empleados y usuarios</b><small>Crear accesos y realizar cargas masivas de usuarios.</small><span class="hr-tool-action">Administrar usuarios →</span></button>
+      <button id="admin-users" class="hr-tool-card" type="button"><span class="hr-tool-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1ZM12 15v2"/></svg></span><b>Administrar PIN</b><small>Restablecer credenciales de acceso de los colaboradores.</small><span class="hr-tool-action">Gestionar PIN →</span></button>
+      <button id="hr-trash" class="hr-tool-card" type="button"><span class="hr-tool-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></span><b>Papelera</b><small>Recuperar solicitudes y usuarios, o eliminarlos definitivamente.</small><span class="hr-tool-action">Abrir papelera →</span></button>
     </section>`);
   document.querySelector('#hr-admin-back').addEventListener('click', () => renderShell());
   document.querySelector('#employee-directory').addEventListener('click', openEmployeeDirectory);
@@ -2532,7 +2540,7 @@ function openHrRequests() {
         const x = (210 - drawWidth) / 2, y = 10;
         pdf.addImage(canvas.toDataURL('image/jpeg', 0.98), 'JPEG', x, y, drawWidth, drawHeight, undefined, 'FAST');
         const blob = pdf.output('blob');
-        zip.file('Solicitud-' + request.request_number + '.pdf', blob);
+        zip.file(String(request.employee_name_snapshot || 'Colaborador').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() + ' - Solicitud ' + request.request_number + '.pdf', blob);
         result.textContent = 'Generando PDF ' + (index + 1) + ' de ' + selected.length + '…';
       }
       const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
@@ -2591,7 +2599,7 @@ function buildRequestDocumentHtml(request, stage = 'administrador') {
   const signatures = (label, src) => src
     ? `<div class="signature"><div class="signature-image"><img src="${esc(src)}" alt="Firma ${label}"></div><span>${label}</span></div>`
     : `<div class="signature"><div class="signature-empty">Firma no registrada</div><span>${label}</span></div>`;
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Solicitud ${esc(request.request_number)} · Agroindustrias Cayo Blanco</title>
+  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${fullName} - Solicitud ${esc(request.request_number)}</title>
   <style>
   @page{size:A4;margin:13mm 14mm}
   *{box-sizing:border-box}
@@ -2616,30 +2624,27 @@ function buildRequestDocumentHtml(request, stage = 'administrador') {
   .toolbar{max-width:820px;margin:10px auto;text-align:right}.toolbar button{border:0;border-radius:5px;padding:10px 16px;background:#17483d;color:#fff;font-weight:700;cursor:pointer}
   @media print{body{background:#fff}.sheet{width:100%;max-width:none;margin:0;padding:0;border:0;box-shadow:none}.toolbar{display:none}.section,.item,.signature{break-inside:avoid}}
   @media(max-width:650px){.sheet{margin:0;padding:20px}.grid{grid-template-columns:1fr}.item.full{grid-column:auto}.title-row{align-items:flex-start;flex-direction:column}.number{text-align:left}.doc-tag{text-align:left}}
-  body{color:#16233a;background:#eef1f7}
-.masthead{border-bottom:3px solid #4f46e5}
-.doc-tag strong,.number,.title-row h1,.brand-name strong{color:#16233a}
-.status{background:#eef3fd;border-left-color:#4f46e5;color:#3730a3}
-.number{border:1px solid #cfd8e8;border-radius:8px;padding:7px 12px}
-.section h2{background:#eef3fd;color:#3730a3;border:0;border-left:3px solid #4f46e5;padding:6px 10px}
-.item{border-bottom-color:#e0e6f0;padding-left:10px}
-.label{color:#5d6b82}.value{color:#16233a}
-.signature{border:1px solid #d5ddec;border-radius:8px;padding:8px 12px}
-.signature-image,.signature-empty{border-bottom-color:#8d9ab3}
-.signature span{color:#334260}
-.footer{border-top-color:#cfd8e8;color:#6c7890}
-.toolbar button{background:#4f46e5}
-@page{size:A4;margin:9mm 10mm}
-body{font-size:9.5px;line-height:1.3}
-.sheet{padding:16px 24px;margin:10px auto}
-.document-logo{width:140px;height:46px}.masthead{padding-bottom:7px}
-.title-row{margin:9px 0 5px}.title-row h1{font-size:17px}.status{margin-top:3px}
-.section{margin-top:8px}.section h2{margin:0 0 3px;padding:4px 8px}
-.grid{column-gap:14px}.item{min-height:0;padding:3px 0 3px 8px}.label{margin-bottom:1px}.reason{line-height:1.35}
-.signatures{display:flex;gap:12px;margin-top:6px}.signature{flex:1;min-width:0;padding:4px 8px}
-.signature-image,.signature-empty{height:42px}.signature-image img{max-height:38px}
-.footer{margin-top:8px;padding-top:5px}
-@media print{body{background:#fff}.sheet{margin:0;padding:0}.toolbar{display:none}}
+  @page{size:A4;margin:10mm}
+body{background:#eef0f3;color:#111;font:10px/1.35 Arial,Helvetica,sans-serif}
+.sheet{display:flex;flex-direction:column;border-top:0!important;padding:22px 28px;margin:10px auto}
+.masthead{padding-bottom:8px;border-bottom:3px double #14213d}.document-logo{width:150px;height:50px}
+.doc-tag{color:#333}.doc-tag strong{color:#14213d}
+.title-row{margin:12px 0 2px;justify-content:center;position:relative;text-align:center}
+.title-row h1{font:700 19px Georgia,"Times New Roman",serif;text-transform:uppercase;letter-spacing:1.5px;color:#14213d;margin:0 0 3px}
+.subtitle{color:#444}.status{background:none;border:1px solid #14213d;color:#14213d;padding:2px 10px;margin-top:5px}
+.number{position:absolute;right:0;top:0;border:1px solid #14213d;border-radius:0;padding:5px 10px;color:#14213d}
+.section{margin-top:11px}.section h2{background:#14213d;color:#fff;border:0;margin:0;padding:5px 9px;font-size:9px}
+.grid{gap:0;border-left:1px solid #9aa1ad}
+.item{min-height:0;padding:5px 9px;border-right:1px solid #9aa1ad;border-bottom:1px solid #9aa1ad}
+.label{color:#4b5563;margin-bottom:1px}.value{color:#111}.reason{line-height:1.35}
+.section:last-of-type{margin-top:auto;padding-top:14px}
+.signatures{display:flex;gap:26px;margin-top:10px}.signature{flex:1;min-width:0;padding:0}
+.signature-image,.signature-empty{height:58px;border-bottom:1px solid #111}.signature-image img{max-height:52px}.signature span{color:#111}
+.footer{margin-top:12px;border-top:3px double #14213d;color:#444}
+.toolbar button{background:#14213d}
+@media screen and (min-width:700px){.sheet{min-height:1165px}}
+@media print{body{background:#fff}.sheet{margin:0;padding:0;min-height:1025px}.toolbar{display:none}.grid{grid-template-columns:1fr 1fr}.item.full{grid-column:1/-1}}
+.item.full{min-height:74px}.item:nth-child(odd):has(+.item.full){grid-column:1/-1}
 .sheet{border-top:8px solid #4f46e5}
 </style></head><body><div class="toolbar"><button onclick="window.print()">Imprimir / Guardar como PDF</button></div><main class="sheet">
   <header class="masthead"><div class="brand"><img class="document-logo" src="https://agroindustriascayoblanco1-dev.github.io/SOLICITUDES-CB/LOGO.png" alt="Agroindustrias Cayo Blanco"></div><div class="doc-tag">Gestión de Recursos Humanos<strong>Solicitud de permiso</strong></div></header>
@@ -2664,8 +2669,8 @@ function printRequestDocument(request, stage = 'administrador') {
   const w = window.open('', '_blank', 'width=980,height=820');
   if (!w) { alert('Permite las ventanas emergentes para abrir la vista de impresión.'); return; }
   w.document.open(); w.document.write(buildRequestDocumentHtml(request, stage)); w.document.close();
-  w.onbeforeprint = () => { const s = w.document.querySelector('.sheet'); s.style.zoom = 1; s.style.width = '700px'; s.style.zoom = Math.min(1, 1030 / s.scrollHeight); };
-  w.onafterprint = () => { const s = w.document.querySelector('.sheet'); s.style.zoom = ''; s.style.width = ''; };
+  w.onbeforeprint = () => { const s = w.document.querySelector('.sheet'); s.style.zoom = 1; s.style.minHeight = '0'; s.style.width = '718px'; const z = Math.min(1, 1035 / s.scrollHeight); s.style.zoom = z; s.style.width = (718 / z) + 'px'; s.style.minHeight = (1035 / z) + 'px'; };
+  w.onafterprint = () => { const s = w.document.querySelector('.sheet'); s.style.zoom = ''; s.style.width = ''; s.style.minHeight = ''; };
   w.onload = () => { w.focus(); };
 }
 
@@ -3143,6 +3148,14 @@ supabase.auth.onAuthStateChange((_event, session) => {
 const { data: { session } } = await supabase.auth.getSession();
 if (session) await loadProfile(); else renderLogin();
 
+</script>
+<button id="ver-menu" type="button"></button>
+<script>
+(function(){var b=document.getElementById('ver-menu');
+function poner(o){document.body.classList.toggle('menu-oculto',o);b.textContent=o?'›':'‹';b.title=o?'Mostrar menú':'Ocultar menú';b.setAttribute('aria-label',b.title);}
+var o=false;try{o=localStorage.getItem('solicitudes-cb-menu')==='1'}catch(e){}
+poner(o);
+b.addEventListener('click',function(){o=!o;poner(o);try{localStorage.setItem('solicitudes-cb-menu',o?'1':'0')}catch(e){}});})();
 </script>
 </body>
 </html>
