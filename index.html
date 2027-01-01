@@ -2321,7 +2321,16 @@ function renderShell(extra = '') {
     currentAdminView = 'requests';
     renderLogin();
   });
-  document.querySelector('#refresh')?.addEventListener('click', loadRequests);
+  document.querySelector('#refresh')?.addEventListener('click', async event => {
+    const button=event.currentTarget;
+    button.disabled=true; button.textContent='Actualizando…';
+    try {
+      await loadRequests();
+    } finally {
+      const refreshed=document.querySelector('#refresh');
+      if(refreshed){refreshed.disabled=false;refreshed.textContent='↻ Actualizar';}
+    }
+  });
   document.querySelector('#hr-sidebar-admin')?.addEventListener('click', openHrAdministration);
   document.querySelector('#admin-signature-settings')?.addEventListener('click', openAdminSignatureSettings);
   document.querySelector('#admin-nav-requests')?.addEventListener('click', () => { currentAdminView = 'requests'; renderShell(); });
@@ -2473,7 +2482,12 @@ function openHrRequests() {
     <section class="table-card"><div class="table-heading"><div><h3>Control de solicitudes</h3><p class="muted">Consulta el estado, descarga el detalle o envía el aviso por WhatsApp cuando exista una decisión final.</p></div><button id="hr-refresh-requests" class="secondary-btn" type="button">↻ Actualizar</button></div><div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th><th>Documento</th><th>Notificación</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="empty-state">Todavía no hay solicitudes registradas.</td></tr>'}</tbody></table></div></section>`);
   document.querySelector('#hr-requests-back').addEventListener('click', () => renderShell());
   document.querySelector('#hr-open-inbox').addEventListener('click', openHrInbox);
-  document.querySelector('#hr-refresh-requests').addEventListener('click', async () => { const button=document.querySelector('#hr-refresh-requests'); button.disabled=true; button.textContent='Actualizando…'; await loadRequests(); if(currentProfile?.role==='rrhh') openHrRequests(); });
+  document.querySelector('#hr-refresh-requests').addEventListener('click', async event => {
+    const button=event.currentTarget;
+    button.disabled=true; button.textContent='Actualizando…';
+    await loadRequests();
+    if(currentProfile?.role==='rrhh' && !document.querySelector('.notice.error')) openHrRequests();
+  });
   document.querySelectorAll('.hr-view-request').forEach(b => b.addEventListener('click', () => openHrRequestDetail(b.dataset.id)));
   document.querySelectorAll('.hr-trash-request').forEach(b => b.addEventListener('click', () => moveToTrash('request', b.dataset.id, '¿Enviar esta solicitud a la papelera? Podrás restaurarla después.')));
   const rangeSelection = () => {
@@ -2714,7 +2728,7 @@ async function openHrRequestDetail(requestId) {
     const {error}=await supabase.from('permit_requests').update(patch).eq('id',request.id).in('status',['pendiente_administrador','pendiente_rrhh']);
     if(error){const el=document.querySelector('#hr-decision-message');el.textContent='No se pudo guardar la decisión final: '+error.message;el.classList.add('visible');buttons.forEach(b=>b.disabled=false);return;}
     await loadRequests();
-    openHrRequests();
+    if(currentProfile?.role==='rrhh') openHrRequests();
   };
   document.querySelector('#hr-approve').addEventListener('click',()=>decide(true));
   document.querySelector('#hr-reject').addEventListener('click',()=>decide(false));
@@ -2764,6 +2778,7 @@ async function openRequestDetail(requestId) {
     const { error } = await supabase.from('permit_requests').update(patch).eq('id', request.id).eq('administrator_id', currentProfile.user_id).eq('status', 'pendiente_administrador');
     if (error) { const message = document.querySelector('#decision-message'); message.textContent = 'No se pudo guardar la decisión: ' + error.message; message.classList.add('visible'); buttons.forEach(b => b.disabled = false); return; }
     await loadRequests();
+    if(currentProfile?.role==='administrador'){currentAdminView='requests';renderShell();}
   };
   document.querySelector('#approve-request').addEventListener('click', () => decide(true));
   document.querySelector('#reject-request').addEventListener('click', () => decide(false));
