@@ -1937,8 +1937,7 @@ body{background:var(--page);color:var(--ink)}
   .workspace .main-content a.secondary-btn { min-height:42px!important;padding:10px 13px!important; }
 }
 
-  /*cb-diseno*/
-/* ===== SOLICITUDES CB · AZUL TECNOLÓGICO =====
+  /* ===== SOLICITUDES CB · AZUL TECNOLÓGICO =====
    Pegar justo antes del primer </style> del archivo. */
 body{--p:var(--green2);--a:var(--lime)}
 body:not([data-theme]),body[data-theme="tropical"]{--p:#2457c5;--a:#2dd4bf}
@@ -2008,6 +2007,23 @@ html body #app .workspace .main-content :is(#reject-request,#hr-reject,.purge-tr
 #app .login-aside h1 em{background:none!important;color:var(--a)!important}
 #app .login-card{background:#fff;border:1px solid var(--bd);border-radius:18px;padding:30px;box-shadow:0 20px 50px rgba(22,35,58,.08)}
 @media(max-width:640px){#app .login-card{padding:20px}}
+
+/* Realce visual */
+#app .topbar{background:linear-gradient(120deg,var(--side),var(--p))!important;border:0!important;border-radius:18px;padding:18px 22px!important;box-shadow:0 14px 32px color-mix(in srgb,var(--p) 28%,transparent)}
+#app .topbar h1{color:#fff!important}
+#app .topbar .eyebrow{color:#cfe0ff!important}
+#app .topbar .user-chip{background:rgba(255,255,255,.96)!important;border:0!important}
+#app .welcome-row h2{font-size:25px!important}
+#app .date-chip{background:#fff!important;border:1px solid var(--bd)!important;border-radius:99px!important;color:var(--p)!important}
+#app .stat-card{background:linear-gradient(145deg,#fff 55%,var(--tint))!important}
+#app .stat-card strong{font-size:34px!important}
+#app :is(.form-card,.table-card){position:relative}
+#app :is(.form-card,.table-card)::before{content:"";display:block;position:absolute;inset:0 0 auto;height:4px;border-radius:16px 16px 0 0;background:linear-gradient(90deg,var(--p),var(--a))}
+#app .hr-home-note{background:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--a) 22%,#fff),#fff 55%)!important}
+#app :is(.hr-tool-icon,.hr-area-icon){background:linear-gradient(135deg,var(--p),var(--a))!important;color:#fff!important}
+#app .primary-btn{box-shadow:0 8px 18px color-mix(in srgb,var(--p) 28%,transparent)!important}
+#app .login-aside .aside-copy::after{content:"1   El capataz registra la solicitud\A 2   El administrador la revisa\A 3   Recursos Humanos aprueba";display:block;white-space:pre-wrap;margin-top:24px;padding:16px 18px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:rgba(255,255,255,.07);color:#eef4ff;font-size:13px;line-height:2.4}
+@media(max-width:640px){#app .topbar{padding:14px!important}#app .stat-card strong{font-size:25px!important}#app .login-aside .aside-copy::after{font-size:11px;margin-top:12px;line-height:2}}
 </style>
 </head>
 <body>
@@ -2574,6 +2590,7 @@ body{color:#16233a;background:#eef1f7}
 .signature span{color:#334260}
 .footer{border-top-color:#cfd8e8;color:#6c7890}
 .toolbar button{background:#2457c5}
+.sheet{border-top:8px solid #2457c5}
 </style></head><body><div class="toolbar"><button onclick="window.print()">Imprimir / Guardar como PDF</button></div><main class="sheet">
   <header class="masthead"><div class="brand"><img class="document-logo" src="https://agroindustriascayoblanco1-dev.github.io/SOLICITUDES-CB/LOGO.png" alt="Agroindustrias Cayo Blanco"></div><div class="doc-tag">Gestión de Recursos Humanos<strong>Solicitud de permiso</strong></div></header>
   <div class="title-row"><div><h1>Solicitud de permiso</h1><div class="subtitle">${decisionTitle} · Documento de control interno</div><span class="status">${esc(status)}</span></div><div class="number">N.º ${esc(request.request_number)}</div></div>
