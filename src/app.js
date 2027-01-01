@@ -7,6 +7,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 });
 const app = document.querySelector('#app');
 let currentProfile = null;
+let currentAdminView = 'requests';
 let currentRequests = [];
 let employees = [];
 let administrators = [];
@@ -124,14 +125,30 @@ function renderShell(extra = '') {
     approved: visibleRequests.filter(r => r.status === 'aprobada').length
   };
   const isHrHome = p.role === 'rrhh' && !extra;
+  if (p.role === 'administrador' && currentAdminView === 'signature') {
+    app.innerHTML = `<div class="workspace"><aside class="sidebar">
+      <div class="brand-lockup"><img class="brand-mark" src="./LOGO.png" alt="Agroindustrias Cayo Blanco"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
+      <div class="side-caption">MENÚ PRINCIPAL</div>
+      <button id="admin-nav-requests" class="nav-item" type="button"><span>📄</span> Solicitudes</button>
+      <button class="nav-item active" type="button"><span>✍️</span> Firmas</button>
+      <div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>
+    </aside><main class="main-content">
+      <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Configuración de firma</h1></div><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>Administrador</small></div></div></header>
+      <section class="welcome-row"><div><h2>Firma administrativa</h2><p class="muted">Configura la firma que aparecerá en los documentos autorizados.</p></div></section>
+      ${extra}<footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
+    </main></div>`;
+    document.querySelector('#admin-nav-requests').addEventListener('click', () => { currentAdminView = 'requests'; renderShell(); });
+    document.querySelector('#logout').addEventListener('click', async () => { if (requestsRealtimeChannel) { await supabase.removeChannel(requestsRealtimeChannel); requestsRealtimeChannel = null; } await supabase.auth.signOut(); currentProfile = null; currentRequests = []; currentAdminView = 'requests'; renderLogin(); });
+    return;
+  }
   const requestRows = currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td><td>${r.employee_phone && ['aprobada','rechazada_rrhh','rechazada_administrador'].includes(r.status) ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(r.employee_phone.replace(/\\D/g,''))}?text=${encodeURIComponent(r.status==='aprobada' ? (r.leave_type==='Cita médica' ? 'Estimado/a '+r.employee_name_snapshot+', su solicitud de permiso por cita médica ha sido APROBADA. Recuerde firmar su permiso al regresar de su cita y presentar la documentación de respaldo correspondiente. Atentamente, Recursos Humanos · Agroindustrias Cayo Blanco.' : 'Estimado/a '+r.employee_name_snapshot+', su solicitud de permiso por '+r.leave_type+' ha sido APROBADA. Por favor, revise el documento y fírmelo lo antes posible. Atentamente, Recursos Humanos · Agroindustrias Cayo Blanco.') : 'Estimado/a '+r.employee_name_snapshot+', su solicitud de permiso ha sido RECHAZADA. Para cualquier consulta o aclaración, puede comunicarse con Recursos Humanos. Atentamente, Recursos Humanos · Agroindustrias Cayo Blanco.') }">Enviar aviso</a>` : '<span class="muted">Pendiente de decisión</span>'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty-state">Todavía no hay solicitudes registradas.</td></tr>';
   app.innerHTML = `
     <div class="workspace">
       <aside class="sidebar">
         <div class="brand-lockup"><img class="brand-mark" src="./LOGO.png" alt="Agroindustrias Cayo Blanco"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="side-caption">MENÚ PRINCIPAL</div>
-        <button class="nav-item active" type="button"><span>📊</span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
-        ${p.role === 'administrador' ? `<button id="admin-signature-settings" class="nav-item" type="button"><span>✍️</span> Configurar firma</button>` : ''}
+        <button id="admin-nav-requests" class="nav-item active" type="button"><span>📄</span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
+        ${p.role === 'administrador' ? `<button id="admin-signature-settings" class="nav-item" type="button"><span>✍️</span> Firmas</button>` : ''}
         ${p.role === 'rrhh' ? `<div class="side-caption hr-side-caption">ÁREAS DE TRABAJO</div>
         <button id="hr-sidebar-admin" class="nav-item hr-nav-item" type="button"><span>👥</span> Administración</button>
         <button id="hr-sidebar-requests" class="nav-item hr-nav-item" type="button"><span>📄</span> Solicitudes</button>` : ''}
@@ -158,6 +175,7 @@ function renderShell(extra = '') {
   document.querySelector('#refresh')?.addEventListener('click', loadRequests);
   document.querySelector('#hr-sidebar-admin')?.addEventListener('click', openHrAdministration);
   document.querySelector('#admin-signature-settings')?.addEventListener('click', openAdminSignatureSettings);
+  document.querySelector('#admin-nav-requests')?.addEventListener('click', () => { currentAdminView = 'requests'; renderShell(); });
   document.querySelector('#hr-sidebar-requests')?.addEventListener('click', openHrRequests);
   document.querySelectorAll('.view-request').forEach(button => button.addEventListener('click', () => openRequestDetail(button.dataset.id)));
 
@@ -165,6 +183,7 @@ function renderShell(extra = '') {
 }
 
 async function openAdminSignatureSettings() {
+  currentAdminView = 'signature';
   if (currentProfile?.role !== 'administrador') return;
   const { data, error } = await supabase.from('permit_admin_signatures').select('signature, updated_at').eq('user_id', currentProfile.user_id).maybeSingle();
   if (error) { renderShell('<div class="notice error">No se pudo cargar la firma configurada.</div>'); return; }
@@ -177,7 +196,7 @@ async function openAdminSignatureSettings() {
     <div class="form-actions" style="margin-top:18px"><button id="delete-admin-signature" class="secondary-btn" type="button" ${saved ? '' : 'disabled'}>Eliminar firma guardada</button><button id="save-admin-signature" class="primary-btn" type="button">Guardar firma</button></div>
     <div id="admin-signature-message" class="form-message" role="status"></div>
   </section>`);
-  document.querySelector('#signature-settings-back').addEventListener('click', () => renderShell());
+  document.querySelector('#signature-settings-back').addEventListener('click', () => { currentAdminView = 'requests'; renderShell(); });
   const pad = createSignaturePad(document.querySelector('#admin-signature-pad'));
   document.querySelector('#clear-admin-signature').addEventListener('click', () => pad.clear());
   document.querySelector('#save-admin-signature').addEventListener('click', async () => {
@@ -517,6 +536,7 @@ async function openRequestTracking(requestId) {
 }
 
 async function openRequestDetail(requestId) {
+  currentAdminView = 'requests';
   if (currentProfile?.role !== 'administrador') return;
   const request = currentRequests.find(r => r.id === requestId);
   if (!request || request.administrator_id !== currentProfile.user_id) return;
@@ -539,7 +559,7 @@ async function openRequestDetail(requestId) {
   }
   const detail = `<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">REVISIÓN DE SOLICITUD</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">Revisa la información antes de emitir tu decisión.</p></div><button id="back-request-list" class="secondary-btn" type="button">← Volver</button></div><div class="stats-grid"><article class="stat-card"><span class="stat-label">Colaborador</span><strong style="font-size:17px">${esc(request.employee_name_snapshot)}</strong><small>${esc(request.employee_code)}</small></article><article class="stat-card"><span class="stat-label">Tipo de permiso</span><strong style="font-size:17px">${esc(request.leave_type)}</strong><small>${statusNames[request.status] || esc(request.status)}</small></article><article class="stat-card"><span class="stat-label">Periodo</span><strong style="font-size:17px">${dateFmt(request.start_date)}</strong><small>Hasta ${dateFmt(request.end_date)}</small></article></div><div class="notice"><b>Motivo:</b><br>${esc(request.reason)}</div><div class="notice"><b>Horario:</b> ${request.is_full_day ? 'Día completo' : esc(request.start_time) + ' a ' + esc(request.end_time)}</div>${auditHtml}<div class="signature-grid"><div class="signature-box"><b>Firma del colaborador</b><img alt="Firma del colaborador" src="${request.employee_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div><div class="signature-box"><b>Firma del capataz</b><img alt="Firma del capataz" src="${request.foreman_signature}" style="display:block;width:100%;max-height:130px;object-fit:contain;background:#fff;border:1px solid #e3e9e4;margin-top:10px"></div></div><div class="form-actions"><button id="print-admin-request" class="secondary-btn" type="button">📄 Imprimir / Guardar PDF</button></div>${adminSignatureHtml}${decisionPanel}<div id="decision-message" class="form-message" role="status"></div></section>`;
   renderShell(detail);
-  document.querySelector('#back-request-list').addEventListener('click', () => renderShell());
+  document.querySelector('#back-request-list').addEventListener('click', () => { currentAdminView = 'requests'; renderShell(); });
   document.querySelector('#print-admin-request').addEventListener('click', () => printRequestDocument(request, 'administrador'));
   if (!pending) return;
   const decide = async approved => {
