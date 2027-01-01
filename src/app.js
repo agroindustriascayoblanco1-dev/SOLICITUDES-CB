@@ -11,7 +11,6 @@ let currentRequests = [];
 let employees = [];
 let administrators = [];
 let requestsRealtimeChannel = null;
-let capatazVisibilityTimer = null;
 
 const roleNames = { capataz: 'Capataz', administrador: 'Administrador', rrhh: 'Recursos Humanos' };
 const statusNames = {
@@ -91,6 +90,12 @@ async function loadProfile() {
 }
 
 async function loadRequests() {
+  // Los capataces no consultan solicitudes ni historial: solo pueden crear nuevas.
+  if (currentProfile?.role === 'capataz') {
+    currentRequests = [];
+    renderShell();
+    return;
+  }
   const { data, error } = await supabase.from('permit_requests')
     .select('id, request_number, employee_code, employee_name_snapshot, employee_department, leave_type, reason, start_date, end_date, start_time, end_time, is_full_day, employee_phone, status, created_at, administrator_id, created_by, foreman_name, employee_signature, foreman_signature, administrator_notes, administrator_decision_by, administrator_decision_at, hr_notes, hr_decision_by, hr_decision_at, permission_days, permission_hours, departure_time, contact_method, contact_other, medical_attachment')
     .order('created_at', { ascending: false }).limit(100);
@@ -111,16 +116,7 @@ function subscribeToAssignedRequests() {
 
 function renderShell(extra = '') {
   const p = currentProfile;
-  // El capataz solo conserva visibilidad de sus solicitudes durante los primeros 10 minutos.
-  const visibleRequests = p.role === 'capataz' ? currentRequests.filter(r => r.created_by === p.user_id && Date.now() - new Date(r.created_at).getTime() < 10 * 60 * 1000) : currentRequests;
-  if (capatazVisibilityTimer) clearTimeout(capatazVisibilityTimer);
-  if (p.role === 'capataz') {
-    const nextExpiry = currentRequests.filter(r => r.created_by === p.user_id).reduce((next, r) => {
-      const expiry = new Date(r.created_at).getTime() + 10 * 60 * 1000;
-      return expiry > Date.now() && expiry < next ? expiry : next;
-    }, Infinity);
-    if (Number.isFinite(nextExpiry)) capatazVisibilityTimer = setTimeout(() => renderShell(), Math.max(0, nextExpiry - Date.now() + 50));
-  }
+  const visibleRequests = p.role === 'capataz' ? [] : currentRequests;
   const counts = {
     all: visibleRequests.length,
     pending: visibleRequests.filter(r => ['pendiente_administrador','pendiente_rrhh'].includes(r.status)).length,
@@ -142,8 +138,8 @@ function renderShell(extra = '') {
       </aside>
       <main class="main-content">
         <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>${roleNames[p.role] || 'Usuario'}</small></div></div></header>
-        <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">${p.role === 'rrhh' ? 'Selecciona el área que deseas administrar.' : 'Este es el resumen de actividad de solicitudes.'}</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
-        ${isHrHome ? `<section class="hr-home-note"><span class="eyebrow">CENTRO DE TRABAJO</span><h2>Selecciona una sección del menú</h2><p>Utiliza las opciones de la izquierda para administrar los colaboradores y accesos, o para gestionar las solicitudes de permisos.</p><div class="hr-home-summary"><div><strong>${counts.all}</strong><small>Solicitudes registradas</small></div><div><strong>${counts.pending}</strong><small>En revisión</small></div><div><strong>${counts.approved}</strong><small>Aprobadas</small></div></div></section>` : (p.role === 'rrhh' ? extra : `
+        <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">${p.role === 'rrhh' ? 'Selecciona el área que deseas administrar.' : p.role === 'capataz' ? 'Desde aquí puedes registrar una solicitud de permiso.' : 'Este es el resumen de actividad de solicitudes.'}</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
+        ${p.role === 'capataz' ? `<section class="hr-home-note"><span class="eyebrow">REGISTRO DE PERMISOS</span><h2>Crear solicitud</h2><p>Completa los datos del colaborador y registra las firmas correspondientes. Al enviarla, pasará al administrador seleccionado para su revisión.</p><div class="heading-actions"><button id="new-request" class="primary-btn" type="button">＋ Nueva solicitud</button></div></section>` : isHrHome ? `<section class="hr-home-note"><span class="eyebrow">CENTRO DE TRABAJO</span><h2>Selecciona una sección del menú</h2><p>Utiliza las opciones de la izquierda para administrar los colaboradores y accesos, o para gestionar las solicitudes de permisos.</p><div class="hr-home-summary"><div><strong>${counts.all}</strong><small>Solicitudes registradas</small></div><div><strong>${counts.pending}</strong><small>En revisión</small></div><div><strong>${counts.approved}</strong><small>Aprobadas</small></div></div></section>` : (p.role === 'rrhh' ? extra : `
           ${extra}
           ${p.role === 'administrador' && counts.adminPending ? `<section class="notice admin-pending-alert"><b>🔔 Tienes ${counts.adminPending} solicitud(es) pendiente(s) de aprobación.</b><span>Revisa tu bandeja para que Recursos Humanos pueda continuar el proceso cuando corresponda.</span></section>` : ''}
           <section class="stats-grid">
@@ -162,7 +158,7 @@ function renderShell(extra = '') {
   document.querySelector('#hr-sidebar-admin')?.addEventListener('click', openHrAdministration);
   document.querySelector('#hr-sidebar-requests')?.addEventListener('click', openHrRequests);
   document.querySelectorAll('.view-request').forEach(button => button.addEventListener('click', () => openRequestDetail(button.dataset.id)));
-  document.querySelectorAll('.track-request').forEach(button => button.addEventListener('click', () => openRequestTracking(button.dataset.id)));
+
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
 }
 
@@ -480,7 +476,7 @@ async function openRequestTracking(requestId) {
   if (currentProfile?.role !== 'capataz') return;
   const request = currentRequests.find(r => r.id === requestId && r.created_by === currentProfile.user_id && Date.now() - new Date(r.created_at).getTime() < 10 * 60 * 1000);
   if (!request) return renderShell();
-  renderShell(`<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">SOLICITUD ENVIADA</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">${esc(request.employee_name_snapshot)} · ${esc(request.employee_code)}</p></div><button id="back-tracking" class="secondary-btn" type="button">← Volver</button></div><div class="notice"><b>Periodo solicitado:</b> ${dateFmt(request.start_date)} a ${dateFmt(request.end_date)}<br><b>Tipo:</b> ${esc(request.leave_type)}<br><b>Duración:</b> ${Number(request.permission_days||0)} día(s) · ${Number(request.permission_hours||0)} hora(s)</div><p class="muted">Esta solicitud solo permanece visible durante los primeros 10 minutos después de enviarse.</p></section>`);
+  renderShell(`<section class="form-card"><div class="form-card-heading"><div><span class="eyebrow">SOLICITUD ENVIADA</span><h2>Solicitud #${esc(request.request_number)}</h2><p class="muted">${esc(request.employee_name_snapshot)} · ${esc(request.employee_code)}</p></div><button id="back-tracking" class="secondary-btn" type="button">← Volver</button></div><div class="notice"><b>Periodo solicitado:</b> ${dateFmt(request.start_date)} a ${dateFmt(request.end_date)}<br><b>Tipo:</b> ${esc(request.leave_type)}<br><b>Duración:</b> ${Number(request.permission_days||0)} día(s) · ${Number(request.permission_hours||0)} hora(s)</div><p class="muted">La solicitud fue enviada al administrador para su revisión. Ya no aparece en tu panel; puedes registrar otra solicitud.</p></section>`);
   document.querySelector('#back-tracking').addEventListener('click', () => renderShell());
 }
 
