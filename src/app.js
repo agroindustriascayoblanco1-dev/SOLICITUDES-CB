@@ -216,7 +216,14 @@ async function openHrTrash() {
     if (!confirm('¿Restaurar este elemento?')) return;
     button.disabled = true;
     const { data: result, error: actionError } = await supabase.functions.invoke('permit-trash', { body: { action: 'restore', entityType: button.dataset.type, entityId: button.dataset.entity } });
-    if (actionError || !result?.ok) { alert(result?.error || (actionError ? 'Error al restaurar: ' + actionError.message : 'No se pudo restaurar.')); button.disabled = false; return; }
+    let serverMessage = result?.error || '';
+    if (actionError?.context && typeof actionError.context.json === 'function') {
+      try {
+        const errorBody = await actionError.context.clone().json();
+        serverMessage = errorBody?.error || errorBody?.message || serverMessage;
+      } catch (_) {}
+    }
+    if (actionError || !result?.ok) { alert(serverMessage || (actionError ? 'Error al restaurar: ' + actionError.message : 'No se pudo restaurar.')); button.disabled = false; return; }
     await loadRequests(); openHrTrash();
   }));
   document.querySelectorAll('.purge-trash').forEach(button => button.addEventListener('click', async () => {
