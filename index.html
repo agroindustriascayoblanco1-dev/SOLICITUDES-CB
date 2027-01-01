@@ -2473,7 +2473,7 @@ function openHrRequests() {
     <section class="table-card"><div class="table-heading"><div><h3>Control de solicitudes</h3><p class="muted">Consulta el estado, descarga el detalle o envía el aviso por WhatsApp cuando exista una decisión final.</p></div><button id="hr-refresh-requests" class="secondary-btn" type="button">↻ Actualizar</button></div><div class="table-wrap"><table><thead><tr><th>N.º</th><th>Colaborador</th><th>Tipo</th><th>Periodo</th><th>Estado</th><th>Documento</th><th>Notificación</th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="empty-state">Todavía no hay solicitudes registradas.</td></tr>'}</tbody></table></div></section>`);
   document.querySelector('#hr-requests-back').addEventListener('click', () => renderShell());
   document.querySelector('#hr-open-inbox').addEventListener('click', openHrInbox);
-  document.querySelector('#hr-refresh-requests').addEventListener('click', loadRequests);
+  document.querySelector('#hr-refresh-requests').addEventListener('click', async () => { const button=document.querySelector('#hr-refresh-requests'); button.disabled=true; button.textContent='Actualizando…'; await loadRequests(); if(currentProfile?.role==='rrhh') openHrRequests(); });
   document.querySelectorAll('.hr-view-request').forEach(b => b.addEventListener('click', () => openHrRequestDetail(b.dataset.id)));
   document.querySelectorAll('.hr-trash-request').forEach(b => b.addEventListener('click', () => moveToTrash('request', b.dataset.id, '¿Enviar esta solicitud a la papelera? Podrás restaurarla después.')));
   const rangeSelection = () => {
@@ -2583,8 +2583,7 @@ function openHrRequests() {
       if (!error && data?.ok) moved++; else failed.push(request.request_number);
     }
     await loadRequests();
-    result.textContent = 'Enviadas a la papelera: ' + moved + '. ' + (failed.length ? 'No se pudieron procesar: ' + failed.join(', ') + '.' : 'Todas se procesaron correctamente.');
-    result.classList.add('visible'); button.disabled = false;
+    openHrRequests();
   });
   document.querySelector('#hr-export-requests').addEventListener('click', () => {
     const headers=['Numero','Codigo','Colaborador','Tipo','Motivo','Fecha inicio','Fecha final','Estado','Telefono','Observaciones RRHH'];
@@ -2715,6 +2714,7 @@ async function openHrRequestDetail(requestId) {
     const {error}=await supabase.from('permit_requests').update(patch).eq('id',request.id).in('status',['pendiente_administrador','pendiente_rrhh']);
     if(error){const el=document.querySelector('#hr-decision-message');el.textContent='No se pudo guardar la decisión final: '+error.message;el.classList.add('visible');buttons.forEach(b=>b.disabled=false);return;}
     await loadRequests();
+    openHrRequests();
   };
   document.querySelector('#hr-approve').addEventListener('click',()=>decide(true));
   document.querySelector('#hr-reject').addEventListener('click',()=>decide(false));
