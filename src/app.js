@@ -38,13 +38,13 @@ function renderLogin(message = '') {
   app.innerHTML = `
     <main class="login-layout">
       <section class="login-aside">
-        <div class="brand-lockup"><div class="brand-mark">CB</div><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
+        <div class="brand-lockup"><img class="brand-mark" src="./LOGO.png" alt="Agroindustrias Cayo Blanco"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="aside-copy"><span class="eyebrow">GESTIÓN INTERNA</span><h1>Solicitudes claras.<br><em>Procesos ordenados.</em></h1><p>Un espacio centralizado para registrar, revisar y aprobar solicitudes de permisos.</p></div>
         <div class="aside-foot">SISTEMA INDEPENDIENTE · SOLICITUDES CB</div>
       </section>
       <section class="login-panel">
         <form id="login-form" class="login-card">
-          <div class="mobile-brand"><div class="brand-mark">CB</div><strong>Solicitudes CB</strong></div>
+          <div class="mobile-brand"><img class="brand-mark" src="./LOGO.png" alt="Agroindustrias Cayo Blanco"><strong>Solicitudes CB</strong></div>
           <span class="eyebrow">BIENVENIDO</span><h2>Iniciar sesión</h2><p class="muted">Ingresa con las credenciales habilitadas por Recursos Humanos.</p>
           <label for="employee-code">Código de empleado</label><input id="employee-code" name="employee_code" type="text" inputmode="text" autocomplete="username" autocapitalize="characters" maxlength="16" placeholder="Tu código de empleado" required />
           <label for="pin">PIN de acceso</label><input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="current-password" placeholder="PIN de 8 dígitos" required />
@@ -132,7 +132,7 @@ function renderShell(extra = '') {
   app.innerHTML = `
     <div class="workspace">
       <aside class="sidebar">
-        <div class="brand-lockup"><div class="brand-mark">CB</div><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
+        <div class="brand-lockup"><img class="brand-mark" src="./LOGO.png" alt="Agroindustrias Cayo Blanco"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="side-caption">MENÚ PRINCIPAL</div>
         <button class="nav-item active" type="button"><span>📊</span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
         ${p.role === 'rrhh' ? `<div class="side-caption hr-side-caption">ÁREAS DE TRABAJO</div>
@@ -406,7 +406,7 @@ function buildRequestDocumentHtml(request, stage = 'administrador') {
   body{margin:0;background:#eef1ee;color:#24372f;font:10.5px/1.42 Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .sheet{width:100%;max-width:820px;margin:18px auto;padding:30px 34px;background:#fff}
   .masthead{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:13px;border-bottom:3px solid #245747}
-  .brand{display:flex;align-items:center;gap:11px}.mark{display:grid;place-items:center;width:40px;height:40px;border:1px solid #245747;border-radius:0;background:#fff;color:#245747;font-size:14px;font-weight:800;letter-spacing:-.5px}
+  .brand{display:flex;align-items:center;gap:11px}.document-logo{display:block;width:190px;height:66px;object-fit:contain;object-position:left center}
   .brand-name{font-size:8px;letter-spacing:1.4px;color:#65776c;font-weight:700}.brand-name strong{display:block;color:#183f34;font-size:12px;letter-spacing:1.1px;margin-top:2px}
   .doc-tag{text-align:right;color:#78867e;font-size:8px;letter-spacing:1px;text-transform:uppercase}.doc-tag strong{display:block;color:#245747;font-size:10px;margin-top:4px}
   .title-row{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin:19px 0 16px}.title-row h1{font-size:22px;line-height:1.1;margin:0 0 5px;color:#183f34;font-weight:700}
@@ -425,7 +425,7 @@ function buildRequestDocumentHtml(request, stage = 'administrador') {
   @media print{body{background:#fff}.sheet{width:100%;max-width:none;margin:0;padding:0;border:0;box-shadow:none}.toolbar{display:none}.section,.item,.signature{break-inside:avoid}}
   @media(max-width:650px){.sheet{margin:0;padding:20px}.grid{grid-template-columns:1fr}.item.full{grid-column:auto}.title-row{align-items:flex-start;flex-direction:column}.number{text-align:left}.doc-tag{text-align:left}}
   </style></head><body><div class="toolbar"><button onclick="window.print()">Imprimir / Guardar como PDF</button></div><main class="sheet">
-  <header class="masthead"><div class="brand"><div class="mark">CB</div><div class="brand-name">AGROINDUSTRIAS<strong>CAYO BLANCO</strong></div></div><div class="doc-tag">Gestión de Recursos Humanos<strong>Solicitud de permiso</strong></div></header>
+  <header class="masthead"><div class="brand"><img class="document-logo" src="https://agroindustriascayoblanco1-dev.github.io/SOLICITUDES-CB/LOGO.png" alt="Agroindustrias Cayo Blanco"></div><div class="doc-tag">Gestión de Recursos Humanos<strong>Solicitud de permiso</strong></div></header>
   <div class="title-row"><div><h1>Solicitud de permiso</h1><div class="subtitle">${decisionTitle} · Documento de control interno</div><span class="status">${esc(status)}</span></div><div class="number">N.º ${esc(request.request_number)}</div></div>
   <section class="section"><h2>01 · Información del colaborador</h2><div class="grid">
   <div class="item"><span class="label">Nombre completo</span><span class="value">${fullName}</span></div><div class="item"><span class="label">Código de colaborador</span><span class="value">${safe(request.employee_code)}</span></div>
