@@ -2204,14 +2204,23 @@ async function loadRequests() {
     renderShell();
     return;
   }
-  const { data, error } = await supabase.from('permit_requests')
-    .select('id, request_number, employee_code, employee_name_snapshot, employee_department, leave_type, reason, start_date, end_date, start_time, end_time, is_full_day, employee_phone, status, created_at, administrator_id, created_by, foreman_name, employee_signature, foreman_signature, administrator_notes, administrator_signature, administrator_decision_by, administrator_decision_at, hr_notes, hr_decision_by, hr_decision_at, permission_days, permission_hours, departure_time, contact_method, contact_other, medical_attachment')
-    .order('request_number', { ascending: false }).limit(100);
-  if (error) {
-    renderShell('<div class="notice error">No se pudieron cargar las solicitudes. Revisa la conexión o los permisos de tu perfil.</div>');
-    return;
+  const pageSize = 100;
+  const allRequests = [];
+  let from = 0;
+  while (true) {
+    const { data, error } = await supabase.from('permit_requests')
+      .select('id, request_number, employee_code, employee_name_snapshot, employee_department, leave_type, reason, start_date, end_date, start_time, end_time, is_full_day, employee_phone, status, created_at, administrator_id, created_by, foreman_name, employee_signature, foreman_signature, administrator_notes, administrator_signature, administrator_decision_by, administrator_decision_at, hr_notes, hr_decision_by, hr_decision_at, permission_days, permission_hours, departure_time, contact_method, contact_other, medical_attachment')
+      .order('request_number', { ascending: false })
+      .range(from, from + pageSize - 1);
+    if (error) {
+      renderShell('<div class="notice error">No se pudieron cargar las solicitudes. Revisa la conexión o los permisos de tu perfil.</div>');
+      return;
+    }
+    allRequests.push(...(data ?? []));
+    if (!data || data.length < pageSize) break;
+    from += pageSize;
   }
-  currentRequests = data ?? [];
+  currentRequests = allRequests;
   renderShell();
 }
 
@@ -3016,7 +3025,7 @@ async function openRequestForm() {
         <div class="form-grid">
           <div class="field full"><label for="leave-type">¿Cuál es la razón de su permiso? *</label><select id="leave-type" name="leave_type" required><option value="">Seleccionar motivo…</option><option>Asuntos personales</option><option>Vacaciones</option><option>Salida por trámites de la empresa (retiro de tarjeta de débito, antecedentes, afiliación al IHSS)</option><option>Emergencia familiar</option><option>Día compensatorio</option><option>Cita médica</option><option>Pase de salida por tiempo compensatorio</option><option>Pase de salida por asuntos personales</option><option>Baja producción en campo</option></select></div>
           <div class="field full"><label for="reason">Detalle muy bien la razón del permiso *</label><textarea id="reason" name="reason" rows="4" minlength="5" maxlength="1500" placeholder="Explica brevemente qué necesita, por qué y cualquier dato importante…" required></textarea></div>
-          <div class="field full" id="medical-attachment-field" hidden><label for="medical-attachment">Documento de respaldo</label><input id="medical-attachment" type="file" accept="image/*,.pdf,application/pdf"><small>Adjunto opcional. Formatos: imagen o PDF. Tamaño máximo: 2 MB.</small></div>
+          <div class="field full" id="medical-attachment-field" hidden><label for="medical-attachment">Documento de respaldo</label><input id="medical-attachment" type="file" accept="image/*,.pdf,application/pdf"><small>Adjunto opcional. Formatos: imagen o PDF. Tamaño máximo: 10 MB.</small></div>
         </div>
         <div class="form-section-title"><span>03</span><div><b>Periodo del permiso</b><small>Indica cuándo inicia y cuánto tiempo necesita.</small></div></div>
         <div class="form-grid">
@@ -3111,7 +3120,7 @@ function createSignaturePad(canvas) {
 async function readMedicalAttachment() {
   const file=document.querySelector('#medical-attachment')?.files?.[0];
   if(!file)return null;
-  if(file.size>2*1024*1024)throw new Error('El adjunto médico supera 2 MB.');
+  if(file.size>10*1024*1024)throw new Error('El adjunto médico supera 10 MB.');
   return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(new Error('No se pudo leer el archivo adjunto.'));reader.readAsDataURL(file);});
 }
 
@@ -3131,7 +3140,7 @@ async function submitRequest(event, pads) {
   if(days===0&&hours===0)return showError('Indica al menos un día completo o una hora de permiso.');
   if(!pads['employee-signature'].hasSignature()||!pads['foreman-signature'].hasSignature())return showError('Se necesitan las dos firmas antes de enviar la solicitud.');
   const medicalFile=document.querySelector('#medical-attachment')?.files?.[0];
-  if(medicalFile&&medicalFile.size>2*1024*1024)return showError('El adjunto médico no puede superar 2 MB.');
+  if(medicalFile&&medicalFile.size>10*1024*1024)return showError('El adjunto médico no puede superar 10 MB.');
   if(values.get('contact_method')==='Otros'&&!String(values.get('contact_other')||'').trim())return showError('Especifica el medio de contacto alternativo.');
   button.disabled=true;button.textContent='Enviando…';
   const payload={
