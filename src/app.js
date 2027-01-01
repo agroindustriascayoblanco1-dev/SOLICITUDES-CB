@@ -98,7 +98,7 @@ async function loadRequests() {
   }
   const { data, error } = await supabase.from('permit_requests')
     .select('id, request_number, employee_code, employee_name_snapshot, employee_department, leave_type, reason, start_date, end_date, start_time, end_time, is_full_day, employee_phone, status, created_at, administrator_id, created_by, foreman_name, employee_signature, foreman_signature, administrator_notes, administrator_decision_by, administrator_decision_at, hr_notes, hr_decision_by, hr_decision_at, permission_days, permission_hours, departure_time, contact_method, contact_other, medical_attachment')
-    .order('created_at', { ascending: false }).order('request_number', { ascending: false }).limit(100);
+    .order('request_number', { ascending: true }).limit(100);
   if (error) {
     renderShell('<div class="notice error">No se pudieron cargar las solicitudes. Revisa la conexión o los permisos de tu perfil.</div>');
     return;
