@@ -1353,3 +1353,44 @@ tbody tr:hover{background:#f7faf7!important}
     white-space:nowrap!important;
   }
 }
+
+
+/* CAPATAZ · control de sesión ubicado en el encabezado del contenido */
+@media (max-width: 850px) {
+  .workspace.role-capataz .sidebar {
+    display:none!important;
+    height:0!important;
+    min-height:0!important;
+    padding:0!important;
+    margin:0!important;
+    border:0!important;
+    overflow:hidden!important;
+  }
+  .workspace.role-capataz .topbar {
+    display:grid!important;
+    grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-areas:"heading logout" "user user"!important;
+    align-items:center!important;
+    gap:12px!important;
+  }
+  .workspace.role-capataz .topbar > div:first-child { grid-area:heading!important; }
+  .workspace.role-capataz .topbar .capataz-logout-top {
+    grid-area:logout!important;
+    display:inline-flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+    min-height:42px!important;
+    padding:10px 13px!important;
+    border:0!important;
+    border-radius:9px!important;
+    background:#24584a!important;
+    color:#fff!important;
+    font:700 12px "DM Sans",sans-serif!important;
+    white-space:nowrap!important;
+    cursor:pointer!important;
+  }
+  .workspace.role-capataz .topbar .user-chip { grid-area:user!important; justify-self:start!important; max-width:100%!important; }
+}
+@media (min-width: 851px) {
+  .workspace.role-capataz .capataz-logout-top { display:none!important; }
+}
