@@ -134,8 +134,8 @@ function renderShell(extra = '') {
       <button id="mobile-menu-close" class="mobile-menu-close" type="button" aria-label="Cerrar menú">×</button>
       <div class="brand-lockup"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
       <div class="side-caption">MENÚ PRINCIPAL</div>
-      <button id="admin-nav-requests" class="nav-item" type="button"><span>📄</span> Solicitudes</button>
-      <button class="nav-item active" type="button"><span>✍️</span> Firmas</button>
+      <button id="admin-nav-requests" class="nav-item" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.75h7l4 4V20a.75.75 0 0 1-.75.75h-10.5A.75.75 0 0 1 6 20V4.5a.75.75 0 0 1 .75-.75Z"/><path d="M14 4v4h4M9 13h6M9 16.5h6"/></svg></span> Solicitudes</button>
+      <button class="nav-item active" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 16.5-.8 4.3 4.3-.8L19 8.5a2.12 2.12 0 0 0-3-3L4 17Z"/><path d="m14.5 7.5 3 3M4 20.8h16"/></svg></span> Firmas</button>
       ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="theme-picker"></div><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
     </aside><button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button><main class="main-content">
       <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Configuración de firma</h1></div><button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>Administrador</small></div></div></header>
@@ -162,11 +162,11 @@ function renderShell(extra = '') {
         <button id="mobile-menu-close" class="mobile-menu-close" type="button" aria-label="Cerrar menú">×</button>
         <div class="brand-lockup"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="side-caption">MENÚ PRINCIPAL</div>
-        <button id="admin-nav-requests" class="nav-item active" type="button"><span>📄</span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
-        ${p.role === 'administrador' ? `<button id="admin-signature-settings" class="nav-item" type="button"><span>✍️</span> Firmas</button>` : ''}
+        <button id="admin-nav-requests" class="nav-item active" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.75h7l4 4V20a.75.75 0 0 1-.75.75h-10.5A.75.75 0 0 1 6 20V4.5a.75.75 0 0 1 .75-.75Z"/><path d="M14 4v4h4M9 13h6M9 16.5h6"/></svg></span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
+        ${p.role === 'administrador' ? `<button id="admin-signature-settings" class="nav-item" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 16.5-.8 4.3 4.3-.8L19 8.5a2.12 2.12 0 0 0-3-3L4 17Z"/><path d="m14.5 7.5 3 3M4 20.8h16"/></svg></span> Firmas</button>` : ''}
         ${p.role === 'rrhh' ? `<div class="side-caption hr-side-caption">ÁREAS DE TRABAJO</div>
-        <button id="hr-sidebar-admin" class="nav-item hr-nav-item" type="button"><span>👥</span> Administración</button>
-        <button id="hr-sidebar-requests" class="nav-item hr-nav-item" type="button"><span>📄</span> Solicitudes</button>` : ''}
+        <button id="hr-sidebar-admin" class="nav-item hr-nav-item" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7.5" r="3.5"/><path d="M17 11a3 3 0 0 0 0-6M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35"/></svg></span> Administración</button>
+        <button id="hr-sidebar-requests" class="nav-item hr-nav-item" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.75h7l4 4V20a.75.75 0 0 1-.75.75h-10.5A.75.75 0 0 1 6 20V4.5a.75.75 0 0 1 .75-.75Z"/><path d="M14 4v4h4M9 13h6M9 16.5h6"/></svg></span> Solicitudes</button>` : ''}
         ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="theme-picker"></div><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
       </aside>
       <button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button>
