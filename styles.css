@@ -1653,3 +1653,20 @@ body{background:var(--page);color:var(--ink)}
 .sidebar .theme-swatches{flex-basis:69px}
 .sidebar .theme-swatches i{width:14px;height:14px}
 @media(max-width:850px){.sidebar .theme-picker{margin-top:16px}.sidebar .theme-menu{max-height:42vh;overflow-y:auto}}
+
+
+/* Ajustes del selector: discreto, al pie y coherente entre escritorio y móvil */
+.sidebar .sidebar-bottom .theme-picker{order:0;width:100%;margin:0 0 8px!important}
+.sidebar .sidebar-bottom .secure-pill{order:1}
+.sidebar .sidebar-bottom .logout-btn{order:2}
+.sidebar .theme-trigger{justify-content:flex-start!important;min-height:34px!important;padding:7px 10px!important;border:1px solid rgba(255,255,255,.10)!important;background:rgba(255,255,255,.045)!important;color:rgba(255,255,255,.78)!important;font-size:11px!important;font-weight:600!important;letter-spacing:.1px!important}
+.sidebar .theme-trigger:hover{background:rgba(255,255,255,.09)!important;color:#fff!important}
+.sidebar .theme-menu{margin-top:7px!important}
+@media(max-width:850px){
+ .workspace.role-rrhh .sidebar,.workspace.role-administrador .sidebar{background:var(--green)!important}
+ .workspace.role-rrhh .sidebar>.nav-item.active,.workspace.role-administrador .sidebar>.nav-item.active{background:var(--green2)!important;color:#fff!important;box-shadow:inset 3px 0 0 var(--lime)!important}
+ .workspace.role-rrhh .sidebar .logout-btn,.workspace.role-administrador .sidebar .logout-btn{background:rgba(255,255,255,.07)!important;border-color:rgba(255,255,255,.15)!important;color:var(--soft)!important}
+ .workspace.role-rrhh .sidebar .mobile-menu-close,.workspace.role-administrador .sidebar .mobile-menu-close{background:rgba(255,255,255,.07)!important;color:var(--soft)!important}
+ .workspace.role-rrhh .sidebar .theme-picker,.workspace.role-administrador .sidebar .theme-picker{margin:0 0 8px!important}
+ .workspace.role-rrhh .sidebar .sidebar-bottom,.workspace.role-administrador .sidebar .sidebar-bottom{margin:auto 0 0!important}
+}
