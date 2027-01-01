@@ -155,7 +155,7 @@ function renderShell(extra = '') {
         ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
       </aside>
       <main class="main-content">
-        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div>${p.role === 'capataz' ? '<button id="logout" class="capataz-logout-top" type="button">↗ Cerrar sesión</button>' : ''}${p.role === 'capataz' ? '' : '<div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>${roleNames[p.role] || 'Usuario'}</small></div></div>'}</header>
+        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div>${p.role === 'capataz' ? '<button id="capataz-logout-top" class="capataz-logout-top" type="button">↗ Cerrar sesión</button>' : ''}${p.role === 'capataz' ? '' : '<div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>${roleNames[p.role] || 'Usuario'}</small></div></div>'}</header>
         <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">${p.role === 'rrhh' ? 'Selecciona el área que deseas administrar.' : p.role === 'capataz' ? 'Desde aquí puedes registrar una solicitud de permiso.' : 'Este es el resumen de actividad de solicitudes.'}</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
         ${p.role === 'capataz' && !extra ? `<section class="hr-home-note"><span class="eyebrow">REGISTRO DE PERMISOS</span><h2>Crear solicitud</h2><p>Completa los datos del colaborador y registra las firmas correspondientes. Al enviarla, pasará al administrador seleccionado para su revisión.</p><div class="heading-actions"><button id="new-request" class="primary-btn" type="button">＋ Nueva solicitud</button></div></section>` : isHrHome ? `<section class="hr-home-note"><span class="eyebrow">CENTRO DE TRABAJO</span><h2>Selecciona una sección del menú</h2><p>Utiliza las opciones de la izquierda para administrar los colaboradores y accesos, o para gestionar las solicitudes de permisos.</p><div class="hr-home-summary"><div><strong>${counts.all}</strong><small>Solicitudes registradas</small></div><div><strong>${counts.pending}</strong><small>En revisión</small></div><div><strong>${counts.approved}</strong><small>Aprobadas</small></div></div></section>` : (p.role === 'rrhh' ? extra : `
           ${extra}
@@ -172,6 +172,26 @@ function renderShell(extra = '') {
       </main>
     </div>`;
   document.querySelector('#logout')?.addEventListener('click', async (event) => { const button = event.currentTarget; button.disabled = true; button.textContent = 'Cerrando sesión…'; try { if (requestsRealtimeChannel) { await supabase.removeChannel(requestsRealtimeChannel); requestsRealtimeChannel = null; } await supabase.auth.signOut(); } catch (error) { console.error('Error al cerrar sesión:', error); } finally { currentProfile = null; currentRequests = []; currentAdminView = 'requests'; renderLogin(); } });
+  document.querySelector('#capataz-logout-top')?.addEventListener('click', async (event) => {
+    event.preventDefault();
+    const button = event.currentTarget;
+    button.disabled = true;
+    button.textContent = 'Cerrando sesión…';
+    try {
+      if (requestsRealtimeChannel) {
+        await supabase.removeChannel(requestsRealtimeChannel);
+        requestsRealtimeChannel = null;
+      }
+      const { error } = await supabase.auth.signOut();
+      if (error) console.error('Supabase signOut:', error);
+    } catch (error) {
+      console.error('Error al cerrar sesión:', error);
+    }
+    currentProfile = null;
+    currentRequests = [];
+    currentAdminView = 'requests';
+    renderLogin();
+  });
   document.querySelector('#refresh')?.addEventListener('click', loadRequests);
   document.querySelector('#hr-sidebar-admin')?.addEventListener('click', openHrAdministration);
   document.querySelector('#admin-signature-settings')?.addEventListener('click', openAdminSignatureSettings);
