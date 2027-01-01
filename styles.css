@@ -1132,3 +1132,30 @@ tbody tr:hover{background:#f9fbfe}.request-no{color:var(--cb-blue-dark)}
  .sidebar .brand-lockup .brand-mark{width:132px!important;height:75px!important}
  .mobile-brand .brand-mark{width:145px!important;height:82px!important}
 }
+
+
+/* AJUSTE FINAL DE PALETA · evita que los estilos responsive recuperen el azul */
+:root{
+  --cb-blue:#24584a;
+  --cb-blue-dark:#173d35;
+  --cb-night:#153f35;
+  --cb-muted:#74837b;
+  --cb-line:#e5ebe6;
+  --cb-shadow:0 8px 28px rgba(24,54,43,.06);
+}
+.avatar{background:#e7efdf!important;color:#24584a!important}
+.date-chip{background:#edf2ec!important;border-color:#dce7dc!important;color:#526b5c!important}
+.stat-card{border-color:#e4ebe5!important;box-shadow:0 5px 18px rgba(24,54,43,.045)!important}
+.stat-card strong{color:#1b493b!important}
+.table-heading h3{color:#20372e!important}
+th{background:#f6f9f6!important;color:#7c8a82!important}
+td{border-color:#edf1ed!important;color:#58685f!important}
+tbody tr:hover{background:#f7faf7!important}
+.request-no{color:#28624d!important}
+.secondary-btn{border-color:#dce6de!important;color:#52685c!important}
+.secondary-btn:hover{background:#f4f8f4!important;border-color:#b9cdbd!important;color:#245b48!important}
+.form-section-title{border-color:#e5ebe6!important;background:#f7faf7!important}
+.form-section-title>span{background:#e7f0e5!important;color:#245b48!important}
+.form-section-title small{color:#7d8b83!important}
+.field input:not([type=checkbox]),.field select,.field textarea{border-color:#d7e1d9!important}
+.signature-box{border-color:#dfe7e1!important;background:#fcfdfc!important}
