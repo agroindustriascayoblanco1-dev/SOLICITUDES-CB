@@ -1394,3 +1394,17 @@ tbody tr:hover{background:#f7faf7!important}
 @media (min-width: 851px) {
   .workspace.role-capataz .capataz-logout-top { display:none!important; }
 }
+
+
+/* CAPATAZ · sin tarjeta de perfil duplicada ni fila reservada */
+@media (max-width: 850px) {
+  .workspace.role-capataz .topbar {
+    grid-template-columns:minmax(0,1fr) auto!important;
+    grid-template-areas:"heading logout"!important;
+    align-items:center!important;
+    gap:10px!important;
+  }
+  .workspace.role-capataz .topbar > div:first-child { grid-area:heading!important; }
+  .workspace.role-capataz .topbar .capataz-logout-top { grid-area:logout!important; }
+  .workspace.role-capataz .topbar .user-chip { display:none!important; }
+}
