@@ -3174,6 +3174,18 @@ async function submitRequest(event, pads) {
   try{payload.medical_attachment=await readMedicalAttachment();({error}=await supabase.from('permit_requests').insert(payload));}
   catch(uploadError){error=uploadError;}
   if(error){button.disabled=false;button.textContent='Enviar a administrador →';showError(error.code==='23505' ? error.message : 'No se pudo guardar la solicitud. Verifica los datos y permisos de acceso; si continúa, consulta con soporte.');return;}
+  if(currentProfile?.role==='capataz') {
+    renderShell(`
+      <section class="form-card" style="max-width:720px;margin:40px auto;text-align:center;padding:36px 24px">
+        <div style="width:64px;height:64px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:#e8f4eb;color:#267344;font-size:32px;font-weight:800" aria-hidden="true">✓</div>
+        <span class="eyebrow">SOLICITUD ENVIADA</span>
+        <h2 style="margin:10px 0;color:#245747">¡La solicitud ya fue enviada!</h2>
+        <p class="muted" style="max-width:480px;margin:0 auto 22px">La solicitud se registró correctamente y fue enviada al administrador para su revisión.</p>
+        <button id="request-sent-home" class="primary-btn" type="button">Volver al inicio</button>
+      </section>`);
+    document.querySelector('#request-sent-home')?.addEventListener('click',renderShell);
+    return;
+  }
   await loadRequests();
 }
 
