@@ -133,13 +133,20 @@ function renderShell(extra = '') {
       <button id="admin-nav-requests" class="nav-item" type="button"><span>📄</span> Solicitudes</button>
       <button class="nav-item active" type="button"><span>✍️</span> Firmas</button>
       ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
-    </aside><main class="main-content">
+    </aside><button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button><main class="main-content">
       <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Configuración de firma</h1></div><button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>Administrador</small></div></div></header>
       <section class="welcome-row"><div><h2>Firma administrativa</h2><p class="muted">Configura la firma que aparecerá en los documentos autorizados.</p></div></section>
       ${extra}<footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
     </main></div>`;
     document.querySelector('#admin-nav-requests').addEventListener('click', () => { currentAdminView = 'requests'; renderShell(); });
     document.querySelector('#logout').addEventListener('click', async () => { if (requestsRealtimeChannel) { await supabase.removeChannel(requestsRealtimeChannel); requestsRealtimeChannel = null; } await supabase.auth.signOut(); currentProfile = null; currentRequests = []; currentAdminView = 'requests'; renderLogin(); });
+    const signatureMenuToggle = document.querySelector('#mobile-menu-toggle');
+    const signatureMenuClose = document.querySelector('#mobile-menu-close');
+    const signatureMenuBackdrop = document.querySelector('#mobile-menu-backdrop');
+    const closeSignatureMenu = () => { document.querySelector('.workspace')?.classList.remove('mobile-menu-open'); signatureMenuToggle?.setAttribute('aria-expanded', 'false'); };
+    signatureMenuToggle?.addEventListener('click', () => { const opened = document.querySelector('.workspace')?.classList.toggle('mobile-menu-open') || false; signatureMenuToggle.setAttribute('aria-expanded', String(opened)); });
+    signatureMenuClose?.addEventListener('click', closeSignatureMenu);
+    signatureMenuBackdrop?.addEventListener('click', closeSignatureMenu);
     return;
   }
   const capatazProfileChip = p.role === 'capataz' ? '' : `<div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>${roleNames[p.role] || 'Usuario'}</small></div></div>`;
@@ -157,6 +164,7 @@ function renderShell(extra = '') {
         <button id="hr-sidebar-requests" class="nav-item hr-nav-item" type="button"><span>📄</span> Solicitudes</button>` : ''}
         ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
       </aside>
+      <button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button>
       <main class="main-content">
         <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div>${p.role === 'capataz' ? '<button id="capataz-logout-top" class="capataz-logout-top" type="button">↗ Cerrar sesión</button>' : '<button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button>'}${capatazProfileChip}</header>
         <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">${p.role === 'rrhh' ? 'Selecciona el área que deseas administrar.' : p.role === 'capataz' ? 'Desde aquí puedes registrar una solicitud de permiso.' : 'Este es el resumen de actividad de solicitudes.'}</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
