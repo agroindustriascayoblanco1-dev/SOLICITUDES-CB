@@ -136,8 +136,7 @@ function renderShell(extra = '') {
       <div class="side-caption">MENÚ PRINCIPAL</div>
       <button id="admin-nav-requests" class="nav-item" type="button"><span>📄</span> Solicitudes</button>
       <button class="nav-item active" type="button"><span>✍️</span> Firmas</button>
-      <div class="theme-picker"></div>
-      ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
+      ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="theme-picker"></div><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
     </aside><button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button><main class="main-content">
       <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Configuración de firma</h1></div><button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>Administrador</small></div></div></header>
       <section class="welcome-row"><div><h2>Firma administrativa</h2><p class="muted">Configura la firma que aparecerá en los documentos autorizados.</p></div></section>
@@ -168,8 +167,7 @@ function renderShell(extra = '') {
         ${p.role === 'rrhh' ? `<div class="side-caption hr-side-caption">ÁREAS DE TRABAJO</div>
         <button id="hr-sidebar-admin" class="nav-item hr-nav-item" type="button"><span>👥</span> Administración</button>
         <button id="hr-sidebar-requests" class="nav-item hr-nav-item" type="button"><span>📄</span> Solicitudes</button>` : ''}
-        ${p.role === 'capataz' ? '' : '<div class="theme-picker"></div>'}
-        ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
+        ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="theme-picker"></div><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
       </aside>
       <button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button>
       <main class="main-content">
