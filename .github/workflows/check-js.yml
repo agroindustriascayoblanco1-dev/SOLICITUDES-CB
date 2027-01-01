@@ -11,4 +11,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --check src/app.js
+      - name: Extract and validate inline application module
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("index.html").read_text(encoding="utf-8")
+          modules = re.findall(r'<script type="module">([\\s\\S]*?)</script>', html)
+          if len(modules) != 1:
+              raise SystemExit(f"Se esperaba un módulo inline y se encontraron {len(modules)}")
+          Path("/tmp/solicitudes-cb.mjs").write_text(modules[0], encoding="utf-8")
+          PY
+          node --check /tmp/solicitudes-cb.mjs
