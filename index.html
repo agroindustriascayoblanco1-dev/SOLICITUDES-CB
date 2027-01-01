@@ -2097,6 +2097,36 @@ body:not([data-theme]),body[data-theme="tropical"]{--p:#4f46e5;--a:#06b6d4}
 @media (min-width: 851px) {
   .workspace.role-capataz .sidebar .sidebar-bottom { display:flex!important; }
 }
+
+/* CAPATAZ: controles visibles en el encabezado, incluso con sidebar móvil oculto */
+.workspace.role-capataz .capataz-top-actions {
+  display:flex!important; align-items:center!important; justify-content:flex-end!important;
+  gap:10px!important; flex-wrap:wrap!important;
+}
+.workspace.role-capataz .capataz-top-actions .theme-picker { display:block!important; }
+.workspace.role-capataz .capataz-top-actions .theme-trigger {
+  min-height:42px!important; padding:10px 13px!important; border:1px solid #8fc4bd!important;
+  border-radius:9px!important; background:#e5f3f0!important; color:#236e68!important;
+  font:700 12px "DM Sans",sans-serif!important; cursor:pointer!important;
+}
+.workspace.role-capataz .capataz-top-actions .theme-menu {
+  position:absolute!important; z-index:100!important; right:12px!important; top:calc(100% + 8px)!important;
+  min-width:230px!important;
+}
+.workspace.role-capataz .topbar { position:relative!important; }
+.workspace.role-capataz .topbar .capataz-logout-top {
+  display:inline-flex!important; align-items:center!important; justify-content:center!important;
+  min-height:42px!important; padding:10px 14px!important; border:1px solid #315d65!important;
+  border-radius:9px!important; background:#315d65!important; color:#fff!important;
+  font:700 12px "DM Sans",sans-serif!important; white-space:nowrap!important; cursor:pointer!important;
+}
+@media(max-width:850px) {
+ .workspace.role-capataz .capataz-top-actions { gap:7px!important; }
+ .workspace.role-capataz .capataz-top-actions .theme-trigger { padding:9px 10px!important; }
+ .workspace.role-capataz .topbar { grid-template-columns:minmax(0,1fr) auto!important; }
+ .workspace.role-capataz .topbar > div:first-child { min-width:0!important; }
+ .workspace.role-capataz .main-content { padding-bottom:24px!important; }
+}
 </style>
 </head>
 <body>
@@ -2259,7 +2289,7 @@ function renderShell(extra = '') {
       <div class="side-caption">MENÚ PRINCIPAL</div>
       <button id="admin-nav-requests" class="nav-item" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.75h7l4 4V20a.75.75 0 0 1-.75.75h-10.5A.75.75 0 0 1 6 20V4.5a.75.75 0 0 1 .75-.75Z"/><path d="M14 4v4h4M9 13h6M9 16.5h6"/></svg></span> Solicitudes</button>
       <button class="nav-item active" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 16.5-.8 4.3 4.3-.8L19 8.5a2.12 2.12 0 0 0-3-3L4 17Z"/><path d="m14.5 7.5 3 3M4 20.8h16"/></svg></span> Firmas</button>
-      <div class="sidebar-bottom"><div class="theme-picker"></div><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>
+      <div class="sidebar-bottom">${p.role === 'capataz' ? '' : '<div class="theme-picker"></div>'}<div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>
     </aside><button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button><main class="main-content">
       <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Configuración de firma</h1></div><button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>Administrador</small></div></div></header>
       <section class="welcome-row"><div><h2>Firma administrativa</h2><p class="muted">Configura la firma que aparecerá en los documentos autorizados.</p></div></section>
@@ -2294,7 +2324,7 @@ function renderShell(extra = '') {
       </aside>
       <button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button>
       <main class="main-content">
-        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div>${p.role === 'capataz' ? '<button id="capataz-logout-top" class="capataz-logout-top" type="button">↗ Cerrar sesión</button>' : '<button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button>'}${capatazProfileChip}</header>
+        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div>${p.role === 'capataz' ? '<div class="capataz-top-actions"><div class="theme-picker"></div><button id="capataz-logout-top" class="capataz-logout-top" type="button">↗ Cerrar sesión</button></div>' : '<button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button>'}${capatazProfileChip}</header>
         <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">${p.role === 'rrhh' ? 'Selecciona el área que deseas administrar.' : p.role === 'capataz' ? 'Desde aquí puedes registrar una solicitud de permiso.' : 'Este es el resumen de actividad de solicitudes.'}</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
         ${p.role === 'capataz' && !extra ? `<section class="hr-home-note"><span class="eyebrow">REGISTRO DE PERMISOS</span><h2>Crear solicitud</h2><p>Completa los datos del colaborador y registra las firmas correspondientes. Al enviarla, pasará al administrador seleccionado para su revisión.</p><div class="heading-actions"><button id="new-request" class="primary-btn" type="button">＋ Nueva solicitud</button></div></section>` : isHrHome ? `<section class="hr-home-note"><span class="eyebrow">CENTRO DE TRABAJO</span><h2>Selecciona una sección del menú</h2><p>Utiliza las opciones de la izquierda para administrar los colaboradores y accesos, o para gestionar las solicitudes de permisos.</p><div class="hr-home-summary"><div><strong>${counts.all}</strong><small>Solicitudes registradas</small></div><div><strong>${counts.pending}</strong><small>En revisión</small></div><div><strong>${counts.approved}</strong><small>Aprobadas</small></div></div></section>` : (p.role === 'rrhh' ? extra : `
           ${extra}
