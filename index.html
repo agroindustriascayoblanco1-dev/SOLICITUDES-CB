@@ -2059,74 +2059,11 @@ body:not([data-theme]),body[data-theme="tropical"]{--p:#4f46e5;--a:#06b6d4}
 @keyframes entra{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){#app .main-content>section{animation:none}}
 #app .table-wrap :is(th,td){padding-left:11px!important;padding-right:11px!important}
-
-
-/* CAPATAZ · accesos de tema y cierre de sesión en su menú */
-@media (max-width: 850px) {
-  .workspace.role-capataz .sidebar {
-    display:flex!important; position:fixed!important; z-index:60!important;
-    left:0!important; right:0!important; bottom:0!important; top:auto!important;
-    width:100%!important; height:auto!important; min-height:68px!important;
-    padding:8px 12px calc(8px + env(safe-area-inset-bottom))!important;
-    margin:0!important; border-top:1px solid rgba(255,255,255,.16)!important;
-    border-radius:16px 16px 0 0!important; flex-direction:row!important;
-    align-items:center!important; justify-content:space-between!important;
-    gap:8px!important; overflow:visible!important;
-    box-shadow:0 -8px 28px rgba(24,62,57,.16)!important;
-  }
-  .workspace.role-capataz .sidebar .brand-lockup,
-  .workspace.role-capataz .sidebar > .side-caption,
-  .workspace.role-capataz .sidebar > .nav-item,
-  .workspace.role-capataz .sidebar .secure-pill,
-  .workspace.role-capataz .sidebar .mobile-menu-close { display:none!important; }
-  .workspace.role-capataz .sidebar .sidebar-bottom {
-    display:flex!important; width:100%!important; margin:0!important;
-    flex-direction:row!important; align-items:center!important;
-    justify-content:space-between!important; gap:10px!important;
-  }
-  .workspace.role-capataz .sidebar .theme-picker { flex:1 1 auto!important; min-width:0!important; }
-  .workspace.role-capataz .sidebar .logout-btn {
-    flex:0 0 auto!important; min-height:44px!important; padding:10px 14px!important;
-    border:1px solid rgba(255,255,255,.22)!important; border-radius:10px!important;
-    background:rgba(255,255,255,.11)!important; color:#fff!important;
-    font-size:12px!important; font-weight:700!important; white-space:nowrap!important;
-  }
-  .workspace.role-capataz .main-content { padding-bottom:100px!important; }
-  .workspace.role-capataz .topbar .capataz-logout-top { display:none!important; }
-}
-@media (min-width: 851px) {
-  .workspace.role-capataz .sidebar .sidebar-bottom { display:flex!important; }
-}
-
-/* CAPATAZ: controles visibles en el encabezado, incluso con sidebar móvil oculto */
-.workspace.role-capataz .capataz-top-actions {
-  display:flex!important; align-items:center!important; justify-content:flex-end!important;
-  gap:10px!important; flex-wrap:wrap!important;
-}
-.workspace.role-capataz .capataz-top-actions .theme-picker { display:block!important; }
-.workspace.role-capataz .capataz-top-actions .theme-trigger {
-  min-height:42px!important; padding:10px 13px!important; border:1px solid #8fc4bd!important;
-  border-radius:9px!important; background:#e5f3f0!important; color:#236e68!important;
-  font:700 12px "DM Sans",sans-serif!important; cursor:pointer!important;
-}
-.workspace.role-capataz .capataz-top-actions .theme-menu {
-  position:absolute!important; z-index:100!important; right:12px!important; top:calc(100% + 8px)!important;
-  min-width:230px!important;
-}
-.workspace.role-capataz .topbar { position:relative!important; }
-.workspace.role-capataz .topbar .capataz-logout-top {
-  display:inline-flex!important; align-items:center!important; justify-content:center!important;
-  min-height:42px!important; padding:10px 14px!important; border:1px solid #315d65!important;
-  border-radius:9px!important; background:#315d65!important; color:#fff!important;
-  font:700 12px "DM Sans",sans-serif!important; white-space:nowrap!important; cursor:pointer!important;
-}
-@media(max-width:850px) {
- .workspace.role-capataz .capataz-top-actions { gap:7px!important; }
- .workspace.role-capataz .capataz-top-actions .theme-trigger { padding:9px 10px!important; }
- .workspace.role-capataz .topbar { grid-template-columns:minmax(0,1fr) auto!important; }
- .workspace.role-capataz .topbar > div:first-child { min-width:0!important; }
- .workspace.role-capataz .main-content { padding-bottom:24px!important; }
-}
+#app .ico{width:18px;height:18px;flex:0 0 18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#app .sidebar :is(.theme-trigger,.logout-btn){display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;width:100%!important;min-height:42px!important;padding:9px 12px!important;border-radius:12px!important;font-size:12px!important}
+#app .sidebar .theme-trigger span{display:inline!important}
+#app .sidebar .theme-trigger .ico{color:var(--p)}
+#app .sidebar .logout-btn{color:#b42318!important;background:#fff5f4!important;border-color:#f6d5d1!important}
 </style>
 </head>
 <body>
@@ -2169,7 +2106,7 @@ let requestsRealtimeChannel = null;
 
 const themePalettes=[{id:'tropical',name:'Tropical Fresh',c:['#A8D96C','#398B83','#F2F7F1']},{id:'apple',name:'Verde manzana',c:['#B0D34F','#315D65','#E9F0F1']},{id:'sage',name:'Salvia serena',c:['#A8BFA0','#587568','#F1F4EF']},{id:'ocean',name:'Azul océano',c:['#78B7C5','#397889','#F0F5F6']},{id:'lavender',name:'Lavanda suave',c:['#B7A7D8','#76658F','#F4F1F7']},{id:'sand',name:'Arena natural',c:['#C9AD7B','#89775D','#F6F3ED']}];
 function applyTheme(id){const p=themePalettes.find(x=>x.id===id)||themePalettes[0],r=document.documentElement;r.style.setProperty('--lime',p.c[0]);r.style.setProperty('--soft',p.c[2]);r.style.setProperty('--page',p.c[2]);r.style.setProperty('--green2',p.c[1]);r.style.setProperty('--green',p.c[1]);r.style.setProperty('--ink',p.c[1]);r.style.setProperty('--line',p.c[2]);document.body.dataset.theme=p.id;try{localStorage.setItem('solicitudes-cb-theme-v2',p.id)}catch{}document.querySelectorAll('.theme-option').forEach(b=>{const a=b.dataset.theme===p.id;b.classList.toggle('selected',a);b.setAttribute('aria-pressed',String(a))})}
-function mountThemePicker(){const h=document.querySelector('.theme-picker');if(!h)return;let id='tropical';try{id=localStorage.getItem('solicitudes-cb-theme-v2')||'tropical'}catch{}h.innerHTML='<button class="theme-trigger" type="button" aria-expanded="false">◐ <span>Colores</span></button><div class="theme-menu" hidden><b>Paleta de colores</b><p>Elige un ambiente sereno.</p>'+themePalettes.map(p=>'<button class="theme-option" data-theme="'+p.id+'" type="button"><span class="theme-swatches">'+p.c.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span>'+p.name+'</span><span class="theme-check">✓</span></button>').join('')+'</div>';const t=h.querySelector('.theme-trigger'),m=h.querySelector('.theme-menu');t.addEventListener('click',()=>{m.hidden=!m.hidden;t.setAttribute('aria-expanded',String(!m.hidden))});h.querySelectorAll('.theme-option').forEach(b=>b.addEventListener('click',()=>{applyTheme(b.dataset.theme);m.hidden=true;t.setAttribute('aria-expanded','false')}));applyTheme(id)}
+function mountThemePicker(){const h=document.querySelector('.theme-picker');if(!h)return;let id='tropical';try{id=localStorage.getItem('solicitudes-cb-theme-v2')||'tropical'}catch{}h.innerHTML='<button class="theme-trigger" type="button" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.500-2.200-.5-1.300.3-2.300 1.700-2.300H18a3 3 0 0 0 3-3C21 7.500 17 3 12 3Z"/><path d="M7.5 11h.01M10 7.500h.01M14.500 7.500h.01"/></svg><span>Colores</span></button><div class="theme-menu" hidden><b>Paleta de colores</b><p>Elige un ambiente sereno.</p>'+themePalettes.map(p=>'<button class="theme-option" data-theme="'+p.id+'" type="button"><span class="theme-swatches">'+p.c.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span><span>'+p.name+'</span><span class="theme-check">✓</span></button>').join('')+'</div>';const t=h.querySelector('.theme-trigger'),m=h.querySelector('.theme-menu');t.addEventListener('click',()=>{m.hidden=!m.hidden;t.setAttribute('aria-expanded',String(!m.hidden))});h.querySelectorAll('.theme-option').forEach(b=>b.addEventListener('click',()=>{applyTheme(b.dataset.theme);m.hidden=true;t.setAttribute('aria-expanded','false')}));applyTheme(id)}
 const roleNames = { capataz: 'Capataz', administrador: 'Administrador', rrhh: 'Recursos Humanos' };
 const statusNames = {
   pendiente_administrador: 'Pendiente de administrador',
@@ -2289,7 +2226,7 @@ function renderShell(extra = '') {
       <div class="side-caption">MENÚ PRINCIPAL</div>
       <button id="admin-nav-requests" class="nav-item" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.75h7l4 4V20a.75.75 0 0 1-.75.75h-10.5A.75.75 0 0 1 6 20V4.5a.75.75 0 0 1 .75-.75Z"/><path d="M14 4v4h4M9 13h6M9 16.5h6"/></svg></span> Solicitudes</button>
       <button class="nav-item active" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m4 16.5-.8 4.3 4.3-.8L19 8.5a2.12 2.12 0 0 0-3-3L4 17Z"/><path d="m14.5 7.5 3 3M4 20.8h16"/></svg></span> Firmas</button>
-      <div class="sidebar-bottom">${p.role === 'capataz' ? '' : '<div class="theme-picker"></div>'}<div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>
+      ${false ? '' : '<div class="sidebar-bottom"><div class="theme-picker"></div><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg><span>Cerrar sesión</span></button></div>'}
     </aside><button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button><main class="main-content">
       <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Configuración de firma</h1></div><button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>Administrador</small></div></div></header>
       <section class="welcome-row"><div><h2>Firma administrativa</h2><p class="muted">Configura la firma que aparecerá en los documentos autorizados.</p></div></section>
@@ -2307,10 +2244,10 @@ function renderShell(extra = '') {
     signatureMenuBackdrop?.addEventListener('click', closeSignatureMenu);
     return;
   }
-  const capatazProfileChip = p.role === 'capataz' ? '' : `<div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>${roleNames[p.role] || 'Usuario'}</small></div></div>`;
+  const capatazProfileChip = `<div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>${roleNames[p.role] || 'Usuario'}</small></div></div>`;
   const requestRows = currentRequests.length ? currentRequests.map(r => `<tr><td class="request-no">#${esc(r.request_number)}</td><td><b>${esc(r.employee_name_snapshot)}</b></td><td>${esc(r.leave_type)}</td><td>${dateFmt(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ' – ' + dateFmt(r.end_date) : ''}</td><td><span class="status status-${r.status.startsWith('aprobada') ? 'approved' : r.status.startsWith('rechazada') ? 'rejected' : 'pending'}">${statusNames[r.status] || esc(r.status)}</span></td><td>${r.employee_phone && ['aprobada','rechazada_rrhh','rechazada_administrador'].includes(r.status) ? `<a class="whatsapp-link" target="_blank" rel="noopener" href="https://wa.me/${esc(r.employee_phone.replace(/\\D/g,''))}?text=${encodeURIComponent(r.status==='aprobada' ? (r.leave_type==='Cita médica' ? 'Estimado/a '+r.employee_name_snapshot+', su solicitud de permiso por cita médica ha sido APROBADA. Recuerde firmar su permiso al regresar de su cita y presentar la documentación de respaldo correspondiente. Atentamente, Recursos Humanos · Agroindustrias Cayo Blanco.' : 'Estimado/a '+r.employee_name_snapshot+', su solicitud de permiso por '+r.leave_type+' ha sido APROBADA. Por favor, revise el documento y fírmelo lo antes posible. Atentamente, Recursos Humanos · Agroindustrias Cayo Blanco.') : 'Estimado/a '+r.employee_name_snapshot+', su solicitud de permiso ha sido RECHAZADA. Para cualquier consulta o aclaración, puede comunicarse con Recursos Humanos. Atentamente, Recursos Humanos · Agroindustrias Cayo Blanco.') }">Enviar aviso</a>` : '<span class="muted">Pendiente de decisión</span>'}</td></tr>`).join('') : '<tr><td colspan="6" class="empty-state">Todavía no hay solicitudes registradas.</td></tr>';
   app.innerHTML = `
-    <div class="workspace role-${p.role}">
+    <div class="workspace role-${p.role === 'capataz' ? 'administrador' : p.role}">
       <aside class="sidebar">
         <button id="mobile-menu-close" class="mobile-menu-close" type="button" aria-label="Cerrar menú">×</button>
         <div class="brand-lockup"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
@@ -2320,11 +2257,11 @@ function renderShell(extra = '') {
         ${p.role === 'rrhh' ? `<div class="side-caption hr-side-caption">ÁREAS DE TRABAJO</div>
         <button id="hr-sidebar-admin" class="nav-item hr-nav-item" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7.5" r="3.5"/><path d="M17 11a3 3 0 0 0 0-6M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35"/></svg></span> Administración</button>
         <button id="hr-sidebar-requests" class="nav-item hr-nav-item" type="button"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.75h7l4 4V20a.75.75 0 0 1-.75.75h-10.5A.75.75 0 0 1 6 20V4.5a.75.75 0 0 1 .75-.75Z"/><path d="M14 4v4h4M9 13h6M9 16.5h6"/></svg></span> Solicitudes</button>` : ''}
-        ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="theme-picker"></div><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
+        ${false ? '' : '<div class="sidebar-bottom"><div class="theme-picker"></div><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg><span>Cerrar sesión</span></button></div>'}
       </aside>
       <button id="mobile-menu-backdrop" class="mobile-menu-backdrop" type="button" aria-label="Cerrar menú"></button>
       <main class="main-content">
-        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div>${p.role === 'capataz' ? '<div class="capataz-top-actions"><div class="theme-picker"></div><button id="capataz-logout-top" class="capataz-logout-top" type="button">↗ Cerrar sesión</button></div>' : '<button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button>'}${capatazProfileChip}</header>
+        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div><button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button>${capatazProfileChip}</header>
         <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">${p.role === 'rrhh' ? 'Selecciona el área que deseas administrar.' : p.role === 'capataz' ? 'Desde aquí puedes registrar una solicitud de permiso.' : 'Este es el resumen de actividad de solicitudes.'}</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
         ${p.role === 'capataz' && !extra ? `<section class="hr-home-note"><span class="eyebrow">REGISTRO DE PERMISOS</span><h2>Crear solicitud</h2><p>Completa los datos del colaborador y registra las firmas correspondientes. Al enviarla, pasará al administrador seleccionado para su revisión.</p><div class="heading-actions"><button id="new-request" class="primary-btn" type="button">＋ Nueva solicitud</button></div></section>` : isHrHome ? `<section class="hr-home-note"><span class="eyebrow">CENTRO DE TRABAJO</span><h2>Selecciona una sección del menú</h2><p>Utiliza las opciones de la izquierda para administrar los colaboradores y accesos, o para gestionar las solicitudes de permisos.</p><div class="hr-home-summary"><div><strong>${counts.all}</strong><small>Solicitudes registradas</small></div><div><strong>${counts.pending}</strong><small>En revisión</small></div><div><strong>${counts.approved}</strong><small>Aprobadas</small></div></div></section>` : (p.role === 'rrhh' ? extra : `
           ${extra}
@@ -2692,6 +2629,17 @@ function buildRequestDocumentHtml(request, stage = 'administrador') {
 .signature span{color:#334260}
 .footer{border-top-color:#cfd8e8;color:#6c7890}
 .toolbar button{background:#4f46e5}
+@page{size:A4;margin:9mm 10mm}
+body{font-size:9.5px;line-height:1.3}
+.sheet{padding:16px 24px;margin:10px auto}
+.document-logo{width:140px;height:46px}.masthead{padding-bottom:7px}
+.title-row{margin:9px 0 5px}.title-row h1{font-size:17px}.status{margin-top:3px}
+.section{margin-top:8px}.section h2{margin:0 0 3px;padding:4px 8px}
+.grid{column-gap:14px}.item{min-height:0;padding:3px 0 3px 8px}.label{margin-bottom:1px}.reason{line-height:1.35}
+.signatures{display:flex;gap:12px;margin-top:6px}.signature{flex:1;min-width:0;padding:4px 8px}
+.signature-image,.signature-empty{height:42px}.signature-image img{max-height:38px}
+.footer{margin-top:8px;padding-top:5px}
+@media print{body{background:#fff}.sheet{margin:0;padding:0}.toolbar{display:none}}
 .sheet{border-top:8px solid #4f46e5}
 </style></head><body><div class="toolbar"><button onclick="window.print()">Imprimir / Guardar como PDF</button></div><main class="sheet">
   <header class="masthead"><div class="brand"><img class="document-logo" src="https://agroindustriascayoblanco1-dev.github.io/SOLICITUDES-CB/LOGO.png" alt="Agroindustrias Cayo Blanco"></div><div class="doc-tag">Gestión de Recursos Humanos<strong>Solicitud de permiso</strong></div></header>
@@ -2716,6 +2664,8 @@ function printRequestDocument(request, stage = 'administrador') {
   const w = window.open('', '_blank', 'width=980,height=820');
   if (!w) { alert('Permite las ventanas emergentes para abrir la vista de impresión.'); return; }
   w.document.open(); w.document.write(buildRequestDocumentHtml(request, stage)); w.document.close();
+  w.onbeforeprint = () => { const s = w.document.querySelector('.sheet'); s.style.zoom = 1; s.style.width = '700px'; s.style.zoom = Math.min(1, 1030 / s.scrollHeight); };
+  w.onafterprint = () => { const s = w.document.querySelector('.sheet'); s.style.zoom = ''; s.style.width = ''; };
   w.onload = () => { w.focus(); };
 }
 
