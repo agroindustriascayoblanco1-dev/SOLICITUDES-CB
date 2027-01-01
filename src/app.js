@@ -126,14 +126,15 @@ function renderShell(extra = '') {
   };
   const isHrHome = p.role === 'rrhh' && !extra;
   if (p.role === 'administrador' && currentAdminView === 'signature') {
-    app.innerHTML = `<div class="workspace"><aside class="sidebar">
+    app.innerHTML = `<div class="workspace role-administrador"><aside class="sidebar">
+      <button id="mobile-menu-close" class="mobile-menu-close" type="button" aria-label="Cerrar menú">×</button>
       <div class="brand-lockup"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
       <div class="side-caption">MENÚ PRINCIPAL</div>
       <button id="admin-nav-requests" class="nav-item" type="button"><span>📄</span> Solicitudes</button>
       <button class="nav-item active" type="button"><span>✍️</span> Firmas</button>
       ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
     </aside><main class="main-content">
-      <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Configuración de firma</h1></div><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>Administrador</small></div></div></header>
+      <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>Configuración de firma</h1></div><button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button><div class="user-chip"><div class="avatar">${esc((p.full_name || 'U').slice(0,1).toUpperCase())}</div><div><b>${esc(p.full_name)}</b><small>Administrador</small></div></div></header>
       <section class="welcome-row"><div><h2>Firma administrativa</h2><p class="muted">Configura la firma que aparecerá en los documentos autorizados.</p></div></section>
       ${extra}<footer class="footer">SOLICITUDES CB <span>·</span> Agroindustrias Cayo Blanco</footer>
     </main></div>`;
@@ -146,6 +147,7 @@ function renderShell(extra = '') {
   app.innerHTML = `
     <div class="workspace role-${p.role}">
       <aside class="sidebar">
+        <button id="mobile-menu-close" class="mobile-menu-close" type="button" aria-label="Cerrar menú">×</button>
         <div class="brand-lockup"><span>AGROINDUSTRIAS<br><b>CAYO BLANCO</b></span></div>
         <div class="side-caption">MENÚ PRINCIPAL</div>
         <button id="admin-nav-requests" class="nav-item active" type="button"><span>📄</span> ${p.role === 'rrhh' ? 'Panel de RR. HH.' : 'Solicitudes'}</button>
@@ -156,7 +158,7 @@ function renderShell(extra = '') {
         ${p.role === 'capataz' ? '' : '<div class="sidebar-bottom"><div class="secure-pill"><span></span> Sesión protegida</div><button id="logout" class="logout-btn" type="button">↗ Cerrar sesión</button></div>'}
       </aside>
       <main class="main-content">
-        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div>${p.role === 'capataz' ? '<button id="capataz-logout-top" class="capataz-logout-top" type="button">↗ Cerrar sesión</button>' : ''}${capatazProfileChip}</header>
+        <header class="topbar"><div><span class="eyebrow">PANEL DE CONTROL</span><h1>${p.role === 'rrhh' ? 'Recursos Humanos' : 'Solicitudes'}</h1></div>${p.role === 'capataz' ? '<button id="capataz-logout-top" class="capataz-logout-top" type="button">↗ Cerrar sesión</button>' : '<button id="mobile-menu-toggle" class="mobile-menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false">☰ <span>Menú</span></button>'}${capatazProfileChip}</header>
         <section class="welcome-row"><div><h2>Hola, ${esc((p.full_name || '').split(' ')[0])}</h2><p class="muted">${p.role === 'rrhh' ? 'Selecciona el área que deseas administrar.' : p.role === 'capataz' ? 'Desde aquí puedes registrar una solicitud de permiso.' : 'Este es el resumen de actividad de solicitudes.'}</p></div><span class="date-chip">${new Date().toLocaleDateString('es-HN',{weekday:'long',day:'numeric',month:'long'})}</span></section>
         ${p.role === 'capataz' && !extra ? `<section class="hr-home-note"><span class="eyebrow">REGISTRO DE PERMISOS</span><h2>Crear solicitud</h2><p>Completa los datos del colaborador y registra las firmas correspondientes. Al enviarla, pasará al administrador seleccionado para su revisión.</p><div class="heading-actions"><button id="new-request" class="primary-btn" type="button">＋ Nueva solicitud</button></div></section>` : isHrHome ? `<section class="hr-home-note"><span class="eyebrow">CENTRO DE TRABAJO</span><h2>Selecciona una sección del menú</h2><p>Utiliza las opciones de la izquierda para administrar los colaboradores y accesos, o para gestionar las solicitudes de permisos.</p><div class="hr-home-summary"><div><strong>${counts.all}</strong><small>Solicitudes registradas</small></div><div><strong>${counts.pending}</strong><small>En revisión</small></div><div><strong>${counts.approved}</strong><small>Aprobadas</small></div></div></section>` : (p.role === 'rrhh' ? extra : `
           ${extra}
@@ -198,6 +200,20 @@ function renderShell(extra = '') {
   document.querySelector('#admin-signature-settings')?.addEventListener('click', openAdminSignatureSettings);
   document.querySelector('#admin-nav-requests')?.addEventListener('click', () => { currentAdminView = 'requests'; renderShell(); });
   document.querySelector('#hr-sidebar-requests')?.addEventListener('click', openHrRequests);
+  const mobileMenuToggle = document.querySelector('#mobile-menu-toggle');
+  const mobileMenuClose = document.querySelector('#mobile-menu-close');
+  const closeMobileMenu = () => {
+    const workspace = document.querySelector('.workspace');
+    workspace?.classList.remove('mobile-menu-open');
+    mobileMenuToggle?.setAttribute('aria-expanded', 'false');
+  };
+  mobileMenuToggle?.addEventListener('click', () => {
+    const workspace = document.querySelector('.workspace');
+    const isOpen = workspace?.classList.toggle('mobile-menu-open') || false;
+    mobileMenuToggle.setAttribute('aria-expanded', String(isOpen));
+  });
+  mobileMenuClose?.addEventListener('click', closeMobileMenu);
+  document.querySelector('#mobile-menu-backdrop')?.addEventListener('click', closeMobileMenu);
   document.querySelectorAll('.view-request').forEach(button => button.addEventListener('click', () => openRequestDetail(button.dataset.id)));
 
   document.querySelector('#new-request')?.addEventListener('click', openRequestForm);
