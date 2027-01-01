@@ -1750,3 +1750,109 @@ body{background:var(--page);color:var(--ink)}
   .workspace.role-administrador .sidebar>.nav-item,
   .workspace.role-rrhh .sidebar>.hr-nav-item {gap:12px!important;min-height:52px!important;border-radius:12px!important}
 }
+
+
+/* JERARQUÍA DE NAVEGACIÓN · LENGUAJE COMPARTIDO PARA LOS TRES ROLES */
+.workspace .sidebar {
+  gap: 8px;
+}
+.workspace .sidebar .brand-lockup {
+  padding-bottom: 0!important;
+  margin-bottom: 24px!important;
+}
+.workspace .sidebar .side-caption {
+  display:block;
+  margin: 8px 10px 7px!important;
+  padding:0 0 5px!important;
+  color:rgba(255,255,255,.48)!important;
+  font-size:9px!important;
+  font-weight:800!important;
+  letter-spacing:1.65px!important;
+  line-height:1.4;
+}
+.workspace .sidebar > .nav-item {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:13px!important;
+  width:100%!important;
+  min-height:50px!important;
+  margin:0!important;
+  padding:9px 12px!important;
+  border:1px solid transparent!important;
+  border-radius:12px!important;
+  background:transparent!important;
+  color:rgba(255,255,255,.76)!important;
+  text-align:left!important;
+  font:600 13px "DM Sans",sans-serif!important;
+  letter-spacing:0!important;
+  box-shadow:none!important;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease!important;
+}
+.workspace .sidebar > .nav-item:hover {
+  background:rgba(255,255,255,.075)!important;
+  color:#fff!important;
+  transform:translateX(2px);
+}
+.workspace .sidebar > .nav-item.active {
+  background:rgba(255,255,255,.105)!important;
+  border-color:rgba(255,255,255,.13)!important;
+  color:#fff!important;
+  box-shadow:inset 3px 0 0 var(--lime)!important;
+  font-weight:700!important;
+}
+.workspace .sidebar .nav-icon {
+  display:grid!important;
+  place-items:center!important;
+  flex:0 0 34px!important;
+  width:34px!important;
+  height:34px!important;
+  margin:0!important;
+  border-radius:10px!important;
+  background:rgba(255,255,255,.085)!important;
+  color:var(--lime)!important;
+}
+.workspace .sidebar .nav-item.active .nav-icon {
+  background:rgba(255,255,255,.14)!important;
+  color:var(--lime)!important;
+}
+.workspace .sidebar .nav-icon svg {
+  display:block!important;
+  width:18px!important;
+  height:18px!important;
+  fill:none!important;
+  stroke:currentColor!important;
+  stroke-width:1.75!important;
+  stroke-linecap:round!important;
+  stroke-linejoin:round!important;
+}
+.workspace .sidebar .hr-side-caption {
+  margin-top:22px!important;
+  padding-top:15px!important;
+  border-top:1px solid rgba(255,255,255,.11);
+}
+.workspace .sidebar .sidebar-bottom {
+  gap:10px!important;
+}
+.workspace .sidebar .secure-pill {
+  padding:14px 9px 10px!important;
+  color:rgba(255,255,255,.58)!important;
+  font-size:10px!important;
+}
+.workspace .sidebar .logout-btn {
+  padding:11px 9px!important;
+  border-radius:9px!important;
+  text-align:left!important;
+  font:600 12px "DM Sans",sans-serif!important;
+}
+@media(max-width:850px) {
+  .workspace .sidebar .brand-lockup { margin-bottom:20px!important; }
+  .workspace .sidebar .side-caption { margin:7px 8px 6px!important; }
+  .workspace .sidebar > .nav-item { min-height:50px!important; padding:8px 11px!important; }
+  .workspace .sidebar .hr-side-caption { margin-top:16px!important; }
+  .workspace.role-capataz .sidebar {
+    gap:9px!important;
+    padding:22px 16px calc(18px + env(safe-area-inset-bottom))!important;
+  }
+  .workspace.role-capataz .sidebar .brand-lockup { padding-bottom:0!important; }
+}
