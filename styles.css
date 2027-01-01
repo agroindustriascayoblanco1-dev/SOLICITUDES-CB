@@ -1159,3 +1159,103 @@ tbody tr:hover{background:#f7faf7!important}
 .form-section-title small{color:#7d8b83!important}
 .field input:not([type=checkbox]),.field select,.field textarea{border-color:#d7e1d9!important}
 .signature-box{border-color:#dfe7e1!important;background:#fcfdfc!important}
+
+
+/* SOLICITUDES CB · REDISEÑO RESPONSIVE MÓVIL · 2027-01 */
+@media (max-width: 850px) {
+  .workspace { display:grid; grid-template-columns:minmax(0,1fr)!important; min-width:0; }
+  .sidebar {
+    position:sticky!important; top:0; height:auto!important; min-height:0!important;
+    width:100%; padding:9px 14px!important; display:flex!important; flex-direction:row!important;
+    align-items:center!important; flex-wrap:wrap; gap:7px 9px!important; overflow:visible!important;
+    box-shadow:0 5px 18px rgba(14,47,38,.12); z-index:20;
+  }
+  .sidebar .brand-lockup { flex:0 0 auto; padding:0!important; margin:0 auto 0 0!important; min-height:38px!important; }
+  .sidebar .brand-lockup .brand-mark { width:104px!important; height:58px!important; }
+  .sidebar .side-caption { display:none!important; }
+  .sidebar .nav-item, .sidebar .hr-nav-item {
+    display:inline-flex!important; align-items:center; justify-content:center; flex:0 0 auto;
+    min-height:39px; width:auto!important; margin:0!important; padding:9px 11px!important;
+    border:1px solid rgba(255,255,255,.14)!important; border-radius:10px!important;
+    background:rgba(255,255,255,.08); color:#fff; font-size:11px!important; white-space:nowrap;
+  }
+  .sidebar .nav-item span { margin-right:6px!important; }
+  .sidebar .nav-item.active { background:rgba(220,233,168,.18)!important; border-color:rgba(220,233,168,.38)!important; }
+  .sidebar-bottom { display:flex; align-items:center; gap:4px; margin:0 0 0 auto!important; flex:0 0 auto; }
+  .sidebar .secure-pill { display:none!important; }
+  .sidebar .logout-btn { min-height:38px; padding:8px 10px!important; white-space:nowrap; font-size:11px; }
+  .main-content { width:100%; max-width:none; min-width:0; padding:20px 16px 34px!important; }
+  .topbar { align-items:center; gap:12px; padding-bottom:17px!important; }
+  .topbar h1 { font-size:clamp(19px,4vw,24px)!important; }
+  .user-chip { max-width:min(48%,260px); gap:7px; padding:5px 9px 5px 5px!important; }
+  .user-chip b { max-width:125px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .user-chip small { font-size:9px; }
+  .welcome-row { align-items:flex-start; gap:10px; margin:21px 0 16px!important; }
+  .welcome-row h2 { font-size:19px!important; }
+  .date-chip { display:none; }
+  .table-card,.form-card,.hr-home-note,.hr-section-intro { min-width:0; }
+  .table-wrap { max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; }
+  .table-wrap table { min-width:650px; }
+  .table-heading { align-items:flex-start; flex-wrap:wrap; gap:12px; padding:16px!important; }
+  .heading-actions { display:flex; flex-wrap:wrap; gap:8px; width:100%; }
+  .heading-actions button { min-height:40px; }
+  .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px!important; }
+  .stat-card { min-width:0; padding:14px!important; }
+  .stat-card strong { font-size:24px!important; }
+  .form-card { padding:18px!important; margin:15px 0!important; }
+  .form-grid,.signature-grid { grid-template-columns:minmax(0,1fr)!important; }
+  .field,.field.full { min-width:0; }
+  .field input:not([type=checkbox]),.field select,.field textarea { font-size:16px!important; }
+  .signature-box canvas { height:145px!important; }
+  .form-actions { display:flex!important; flex-direction:column-reverse; gap:9px; }
+  .form-actions button,.form-actions .primary-btn { width:100%!important; min-height:44px; }
+  .hr-area-grid,.hr-admin-tools { grid-template-columns:minmax(0,1fr)!important; gap:13px!important; }
+  .hr-area-card { min-height:0!important; padding:21px!important; }
+  .hr-area-card h2 { font-size:22px!important; }
+  .hr-tool-card { min-height:0!important; padding:19px!important; }
+  .hr-section-intro { padding:19px!important; }
+  .hr-request-actions { align-items:stretch; flex-direction:column; }
+  .footer { padding:25px 8px; line-height:1.6; }
+}
+@media (max-width: 560px) {
+  .sidebar { flex-wrap:nowrap!important; overflow-x:auto!important; overflow-y:hidden!important; scrollbar-width:thin; }
+  .sidebar .brand-lockup { margin-right:5px!important; }
+  .sidebar .brand-lockup .brand-mark { width:82px!important; height:47px!important; }
+  .sidebar .nav-item,.sidebar .hr-nav-item { padding:8px 9px!important; min-height:37px; font-size:10px!important; }
+  .sidebar .nav-item span { margin-right:4px!important; font-size:12px; }
+  .sidebar-bottom { margin-left:auto!important; }
+  .sidebar .logout-btn { font-size:10px; padding:7px!important; }
+  .main-content { padding:16px 12px 28px!important; }
+  .topbar { align-items:flex-start; }
+  .topbar h1 { font-size:19px!important; }
+  .topbar .eyebrow { font-size:8px; letter-spacing:1.2px; }
+  .user-chip { max-width:48%; }
+  .user-chip .avatar { width:31px; height:31px; flex:0 0 auto; }
+  .user-chip b { max-width:82px; font-size:10px; }
+  .user-chip small { font-size:8px; }
+  .welcome-row { margin-top:17px!important; }
+  .welcome-row h2 { font-size:17px!important; }
+  .stats-grid { grid-template-columns:1fr 1fr!important; }
+  .stat-card { padding:12px!important; }
+  .stat-label { font-size:9px; }
+  .stat-card strong { font-size:21px!important; }
+  .stat-card small { font-size:9px; }
+  .form-card-heading h2 { font-size:20px!important; }
+  .form-section-title { gap:9px; padding:15px 0 11px; }
+  .form-section-title>span { flex:0 0 28px; }
+  .form-section-title small { line-height:1.4; }
+  .request-form .form-grid { gap:12px!important; }
+  .request-form .form-actions { display:flex!important; }
+  .request-form .form-actions button { width:100%!important; }
+  .login-panel { padding:22px!important; }
+  .mobile-brand { margin-bottom:30px!important; }
+  .login-card h2 { font-size:26px!important; }
+}
+@media (max-width: 360px) {
+  .sidebar .brand-lockup .brand-mark { width:70px!important; }
+  .sidebar .nav-item,.sidebar .hr-nav-item { padding:7px!important; }
+  .sidebar .nav-item span { display:none; }
+  .user-chip { gap:4px; padding-right:6px!important; }
+  .user-chip b { max-width:68px; }
+  .stats-grid { grid-template-columns:1fr!important; }
+}
