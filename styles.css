@@ -1615,3 +1615,30 @@ body { background:#E9F0F1; color:#233C42; }
 .login-aside .aside-foot { color:#B8D0D0!important; }
 .login-card input:focus { border-color:#315D65!important; box-shadow:0 0 0 3px rgba(49,93,101,.12)!important; }
 .capataz-logout-top { background:#B0D34F!important; color:#233C42!important; }
+
+/* Temas seleccionables y navegación activa */
+:root{--soft:#DCE9D4;--page:#E9F0F1}
+body{background:var(--page);color:var(--ink)}
+.workspace,.login-layout{background:var(--page)}
+.main-content{background:var(--page)}
+.sidebar{background:var(--green)!important}
+.sidebar .brand-lockup b{color:var(--lime)!important}
+.primary-btn,.capataz-logout-top{background:var(--lime)!important;color:var(--ink)!important}
+.primary-btn:hover{filter:brightness(.96)}
+.nav-item{transition:background .18s ease,color .18s ease,border-color .18s ease}
+.nav-item.active{background:var(--green2)!important;color:#fff!important;box-shadow:inset 3px 0 0 var(--lime)}
+.nav-item:not(.active){background:transparent!important;color:#dce7e5!important;opacity:.82}
+.nav-item:not(.active):hover{background:rgba(255,255,255,.09)!important;opacity:1}
+.theme-picker{position:relative;z-index:30;flex:0 0 auto}
+.theme-trigger{border:1px solid var(--soft);background:#fff;color:var(--green);border-radius:9px;padding:9px 12px;font-weight:700;cursor:pointer}
+.theme-menu{position:absolute;right:0;top:calc(100% + 9px);width:260px;padding:14px;background:#fff;border:1px solid var(--soft);border-radius:13px;box-shadow:0 14px 40px #203b3b20;z-index:60}
+.theme-menu[hidden]{display:none}
+.theme-menu>b{font-size:13px;color:var(--ink)}
+.theme-menu>p{font-size:11px;color:#77868a;margin:5px 0 10px}
+.theme-option{display:flex;align-items:center;gap:9px;width:100%;padding:9px 7px;border:1px solid transparent;border-radius:8px;background:#fff;color:var(--ink);text-align:left;cursor:pointer;font-size:12px}
+.theme-option:hover,.theme-option.selected{background:var(--page);border-color:var(--soft)}
+.theme-swatches{display:flex;flex:0 0 76px}
+.theme-swatches i{width:16px;height:16px;border-radius:50%;border:1px solid #00000012;margin-left:-2px}
+.theme-check{margin-left:auto;opacity:0;color:var(--green2);font-weight:800}
+.theme-option.selected .theme-check{opacity:1}
+@media(max-width:850px){.theme-trigger{padding:8px 10px}.theme-trigger span{display:none}.topbar{gap:9px}.theme-menu{right:0;width:min(260px,calc(100vw - 32px))}}
